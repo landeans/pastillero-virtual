@@ -70,6 +70,19 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 #tabs{display:none;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px}
 #tabs button{min-height:56px;padding:6px 2px;font-size:17px;font-weight:700;border-color:var(--ln)}
 #tabs button.on{background:var(--vd);border-color:var(--vd);color:#fff}
+
+.avi{color:#fff;text-align:center;padding-bottom:30px}
+.avi h2{font-size:30px;margin:8px 0}
+.avi .camp{display:flex;justify-content:center;margin-top:10px}
+.avi .blanco{background:#fff;color:var(--tx);border-radius:16px;padding:4px 12px;text-align:left;margin:14px 0}
+.avi .blanco .inf span{color:var(--mu)}
+.avi .big{width:100%;min-height:68px;font-size:24px;margin-top:10px}
+.avi .claro{background:#fff;color:var(--tx);border-color:#fff}
+@media (prefers-reduced-motion:no-preference){.avi .camp svg{animation:vib 1.2s infinite;transform-origin:50% 10%}}
+@keyframes vib{0%,55%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-14deg)}30%{transform:rotate(10deg)}40%{transform:rotate(-10deg)}}
+.paso{padding:10px 0;border-bottom:1px solid var(--ln)}
+.paso ol{margin:6px 0 6px 22px;padding:0}
+.paso li{margin:4px 0}
 </style>
 </head>
 <body>
@@ -81,7 +94,8 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 </nav></div>
 <script>
 (function(){
-var K='pv2',S,v={p:'perfiles',tab:'hoy',ab:null},w=null;
+var K='pv2',S,v={p:'perfiles',tab:'hoy',ab:null},w=null,tmP=null;
+var LN=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
 var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var COLS=['#1E7B46','#2C3E7A','#B02A63','#8A4B0F','#0B7285','#5F3DC4'];
@@ -97,7 +111,7 @@ var TAMS=[['p','Pequeña'],['m','Mediana'],['g','Grande']];
 var DIAS=[['L',1],['M',2],['X',3],['J',4],['V',5],['S',6],['D',0]];
 var LEY='Solo es un recordatorio. No receta ni da instrucciones. Esta app no indica qué medicinas tomar, ni cuánto, ni cuándo: eso lo decide tu médico o tu farmacéutico. Tus datos se guardan solo en este móvil.';
 function load(){try{S=JSON.parse(localStorage.getItem(K))}catch(e){}if(!S||!S.perfiles)S={perfiles:[],actual:null}}
-function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}clearTimeout(tmP);tmP=setTimeout(replanificar,600)}
 function id(){return Math.random().toString(36).slice(2,10)}
 function perf(i){return S.perfiles.filter(function(p){return p.id===(i||S.actual)})[0]}
 function pills(p){return p.pastillas.filter(function(x){return!x.terminada})}
@@ -124,6 +138,54 @@ function ico(ap,px){ap=ap||{};var has=ap.forma||ap.color||ap.tam,col=colorDe(ap.
  else if(f==='ovalada'){var rx=22*s,ry=14*s;h='<ellipse cx="24" cy="24" rx="'+rx+'" ry="'+ry+'" fill="'+col+'" '+st+'/>';if(ra)L='<path d="M24 '+(24-ry)+'v'+(2*ry)+'" '+st+'/>'}
  else{var W=42*s,H=(f==='capsula'?16:15)*s,rr=f==='capsula'?H/2:4;h='<rect x="'+(24-W/2)+'" y="'+(24-H/2)+'" width="'+W+'" height="'+H+'" rx="'+rr+'" fill="'+col+'" '+st+'/>';if(ra||f==='capsula')L='<path d="M24 '+(24-H/2)+'v'+H+'" '+st+'/>'}
  return'<svg class="pi" viewBox="0 0 48 48" width="'+(px||52)+'" height="'+(px||52)+'" aria-hidden="true">'+h+L+'</svg>'}
+
+
+/* ---------- avisos del sistema ---------- */
+var BELL='<svg viewBox="0 0 48 48" width="84" height="84" fill="#fff" aria-hidden="true"><path d="M24 4a3 3 0 0 1 3 3v1.3A13 13 0 0 1 37 21v8l4 5v2H7v-2l4-5v-8A13 13 0 0 1 21 8.3V7a3 3 0 0 1 3-3zM19 39h10a5 5 0 0 1-10 0z"/><path d="M5 18a22 22 0 0 1 5-10M43 18a22 22 0 0 0-5-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+function hid(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return Math.abs(h)%2000000000+1000}
+async function replanificar(){
+ if(!LN||!LN.schedule)return;
+ try{
+  var pe=await LN.getPending();
+  if(pe&&pe.notifications&&pe.notifications.length)await LN.cancel({notifications:pe.notifications.map(function(n){return{id:n.id}})});
+  var out=[],now=Date.now();
+  for(var dd=0;dd<7;dd++){
+   var base=new Date();base.setHours(0,0,0,0);base.setDate(base.getDate()+dd);
+   var key=base.getFullYear()+'-'+(base.getMonth()+1)+'-'+base.getDate(),dow=base.getDay();
+   S.perfiles.forEach(function(p){var gr={};
+    pills(p).forEach(function(x){if(x.si)return;if(x.dias&&x.dias.indexOf(dow)<0)return;
+     x.horario.forEach(function(t){if(dd===0&&p.reg[key]&&p.reg[key][x.id+'|'+t.past])return;
+      var h=horaT(p,t),g=gr[t.past+'|'+h]=gr[t.past+'|'+h]||{past:t.past,hora:h,nom:[]};g.nom.push(x.nombre)})});
+    Object.keys(gr).forEach(function(gk){var g=gr[gk],m=mins(g.hora);
+     for(var n=0;n<5;n++){var at=new Date(base.getTime());at.setHours(0,m+n*5,0,0);
+      if(at.getTime()<=now+3000)continue;
+      out.push({id:hid(p.id+gk+key+n),title:'Hora de tu medicación ('+g.hora+')',body:(S.perfiles.length>1?p.nombre+': ':'')+g.nom.join(', ')+(n?' · Aviso '+(n+1)+' de 5':''),channelId:'avisos',schedule:{at:at,allowWhileIdle:true},extra:{perfil:p.id,past:g.past,hora:g.hora,n:n+1}})}})})}
+  var fin=new Date();fin.setHours(12,0,0,0);fin.setDate(fin.getDate()+6);
+  out.push({id:1,title:'Abre Pastillero virtual',body:'Ábrelo para mantener activos los avisos.',channelId:'avisos',schedule:{at:fin,allowWhileIdle:true}});
+  for(var i=0;i<out.length;i+=40)await LN.schedule({notifications:out.slice(i,i+40)});
+ }catch(e){}}
+function abrirAviso(x){hojaAviso(x,true)}
+function hojaAviso(ex,top){var p=perf(ex.perfil);if(!p)return;S.actual=p.id;v.p='app';v.tab='hoy';w={aviso:ex};
+ var F=filas(p).filter(function(f){return f.t.past===ex.past&&horaT(p,f.t)===ex.hora}),pend=F.filter(function(f){return!tomada(p,f.k)}).length;
+ var h='<div class="avi"><div class="camp">'+BELL+'</div><h2>Hora de tu medicación</h2><p>'+esc(ex.hora)+' · '+nPast(ex.past).nom+'</p><p>Aviso '+ex.n+' de 5</p>';
+ if(!F.length)h+='<div class="blanco"><p>No hay medicinas para esta hora.</p></div>';
+ else{h+='<div class="blanco">';F.forEach(function(f){var e=estado(p,f);
+  h+='<div class="fila">'+ico(f.x.ap)+'<div class="inf"><b>'+esc(f.x.nombre)+'</b><span>'+dosTxt(f.t.dosis)+'</span></div><button class="est '+e+'" data-a="tomar" data-k="'+f.k+'">'+SIM[e]+'</button></div>'});h+='</div>'}
+ if(pend){h+='<p>Marca las que ya has tomado. Las que falten volverán a avisar.</p><button class="big claro" data-a="avtodas">Todas tomadas</button><button class="big" data-a="cerrar" style="background:transparent;color:#fff;border-color:#fff">Luego, en 5 minutos</button>'}
+ else h+='<p><b>✓ Todo tomado</b></p><button class="big claro" data-a="cerrar">Cerrar</button>';
+ h+='</div>';$('#sheet').style.background='#B85400';hoja(h,top)}
+function estadosAvisos(){
+ var a=$('#st-perm'),b=$('#st-ex');if(!a||!b)return;
+ if(!LN||!LN.checkPermissions){a.textContent=b.textContent='Solo se puede comprobar en el móvil';return}
+ LN.checkPermissions().then(function(r){a.textContent=r.display==='granted'?'✓ Concedido':'✗ Falta concederlo'}).catch(function(){});
+ if(LN.checkExactNotificationSetting)LN.checkExactNotificationSetting().then(function(r){b.textContent=r.exact_alarm==='granted'?'✓ Concedido':'✗ Falta concederlo'}).catch(function(){b.textContent='No se ha podido comprobar'})}
+function hojaComprobar(){w={ck:true};$('#sheet').style.background='';
+ hoja('<h2>Comprobar los avisos</h2><p class="mu">Para que los avisos suenen siempre, hay que revisar cuatro cosas. Tarda un par de minutos y se hace una sola vez.</p>'
+ +'<div class="res"><div><b>1. Avisos permitidos</b><br><span id="st-perm">…</span></div><button class="pri" data-a="cperm">Permitir</button></div>'
+ +'<div class="res"><div><b>2. Alarmas exactas</b><br><span id="st-ex">…</span></div><button class="pri" data-a="cexacta">Abrir ajuste</button></div>'
+ +'<div class="paso"><b>3. Ajustes de tu móvil (HyperOS)</b><ol><li>Abre <b>Ajustes</b> del móvil.</li><li>Entra en <b>Aplicaciones</b> y luego en <b>Gestionar aplicaciones</b>.</li><li>Busca <b>Pastillero virtual</b>.</li><li>En <b>Energía</b>, elige <b>Sin restricciones</b>.</li><li>Deja <b>desactivada</b> la opción <b>Pausar actividad de la aplicación si no se utiliza</b>.</li><li>En <b>Otros permisos</b>, activa <b>Mostrar en pantalla de bloqueo</b>.</li></ol><p class="mu">Estos ajustes no los puede cambiar la app por sí sola: el móvil no lo permite.</p></div>'
+ +'<div class="res"><div><b>4. Probar ahora</b><br><span class="mu">Pulsa y bloquea el móvil. En 1 minuto debe sonar.</span></div><button class="pri" data-a="cprobar">Probar ahora</button></div><div class="err" id="err"></div>'
+ +'<div class="fila2"><button class="pri" data-a="cmarcar">Ya lo he comprobado</button><button data-a="cerrar">Cerrar</button></div>',true);estadosAvisos()}
 
 function render(){
  var a=$('#app'),tabs=$('#tabs'),ley=$('#ley');
@@ -161,6 +223,7 @@ function vHoy(){
   SI.forEach(function(x){var c=regHoy(p)[x.id+'|n']||0;
    h+='<div class="card">'+ico(x.ap)+'<div style="flex:1"><b>'+esc(x.nombre)+'</b><br><span class="mu">Hoy: '+c+(c==1?' toma':' tomas')+'</span></div><button class="pri" data-a="masuna" data-id="'+x.id+'">He tomado una</button>'+(c?'<button class="sec" data-a="menosuna" data-id="'+x.id+'">Deshacer</button>':'')+'</div>'})}
  h+='<button class="sec" style="width:100%;margin-top:10px" data-a="nueva">Añadir medicina</button>';
+ if(!S.guia)h='<div class="card" style="border-color:var(--na)"><div style="flex:1"><b>Antes de empezar</b><br><span class="mu">Comprueba que los avisos suenan en tu móvil.</span></div><button class="pri" data-a="comprobar">Comprobar</button></div>'+h;
  return h}
 function resumenHorario(p,x){if(x.si)return'Solo si hace falta';return x.horario.map(function(t){return nPast(t.past).nom+' '+horaT(p,t)}).join(' · ')}
 function vMed(){
@@ -169,10 +232,10 @@ function vMed(){
  ps.forEach(function(x){var st=Math.floor((x.stock||0)/4),r=(x.stock||0)%4;
   h+='<div class="card">'+ico(x.ap)+'<div style="flex:1"><b>'+esc(x.nombre)+'</b><br><span class="mu">'+esc(resumenHorario(p,x))+'<br>Tienes '+st+(r?' y '+DOSIS.filter(function(z){return z[0]===r})[0][1]:'')+' pastillas</span></div><button class="sec" data-a="editar" data-id="'+x.id+'">Editar</button></div>'});
  return h+'<button class="pri" style="width:100%;margin-top:8px" data-a="nueva">Añadir medicina</button>'}
-function vAj(){return'<h1>Ajustes</h1><h2>Aviso legal</h2><p>'+esc(LEY)+'</p><p class="mu">Más ajustes llegarán en las siguientes partes.</p>'}
+function vAj(){return'<h1>Ajustes</h1><button class="pri" style="width:100%;margin:8px 0 16px" data-a="comprobar">Comprobar los avisos</button><h2>Aviso legal</h2><p>'+esc(LEY)+'</p><p class="mu">Más ajustes llegarán en las siguientes partes.</p>'}
 
 function hoja(h,top){$('#sin').innerHTML=h;var s=$('#sheet');s.classList.add('on');if(top)s.scrollTop=0}
-function cerrar(){$('#sheet').classList.remove('on');$('#sin').innerHTML='';w=null}
+function cerrar(){$('#sheet').classList.remove('on');$('#sheet').style.background='';$('#sin').innerHTML='';w=null}
 function err(t){var e=$('#err');if(e)e.textContent=t}
 function opts(a,list,sel,fn){return'<div class="ops">'+list.map(function(z){return fn(z,z[0]===sel)}).join('')+'</div>'}
 
@@ -245,7 +308,7 @@ var A={
  tab:function(d){v.tab=d.t;render()},
  abrir:function(d){v.ab=v.ab===d.id?'ninguno':d.id;render()},
  tomar:function(d){var p=perf(),R=regHoy(p),a=d.k.split('|'),x=pill(a[0]),t=x.horario.filter(function(z){return z.past===a[1]})[0];
-  x.stock=x.stock||0;if(R[d.k]){delete R[d.k];x.stock+=t.dosis}else{R[d.k]=true;x.stock=Math.max(0,x.stock-t.dosis)}save();render()},
+  x.stock=x.stock||0;if(R[d.k]){delete R[d.k];x.stock+=t.dosis}else{R[d.k]=true;x.stock=Math.max(0,x.stock-t.dosis)}save();render();if(w&&w.aviso)hojaAviso(w.aviso)},
  todas:function(d){var p=perf(),R=regHoy(p);filas(p).forEach(function(f){if(f.t.past===d.id&&!R[f.k]){R[f.k]=true;f.x.stock=Math.max(0,(f.x.stock||0)-f.t.dosis)}});save();render()},
  masuna:function(d){var p=perf(),R=regHoy(p),x=pill(d.id),k=d.id+'|n';R[k]=(R[k]||0)+1;x.stock=Math.max(0,(x.stock||0)-x.dosis);save();render()},
  menosuna:function(d){var p=perf(),R=regHoy(p),x=pill(d.id),k=d.id+'|n';if(R[k]){R[k]--;x.stock=(x.stock||0)+x.dosis}save();render()},
@@ -273,6 +336,13 @@ var A={
   x.stock=Math.round(parseFloat(String(w.cant).replace(',','.'))*4)||0;x.ap=w.ap;x.para=w.para.trim();x.nota=w.nota.trim();
   v.ab=w.past[0]||v.ab;save();cerrar();render()},
  terminar:function(){if(!confirm('¿Has terminado este tratamiento? Se guardará aparte, no se borra.'))return;pill(w.id).terminada=true;save();cerrar();render()},
+ avtodas:function(){var ex=w.aviso,p=perf(ex.perfil),R=regHoy(p);filas(p).forEach(function(f){if(f.t.past===ex.past&&horaT(p,f.t)===ex.hora&&!R[f.k]){R[f.k]=true;f.x.stock=Math.max(0,(f.x.stock||0)-f.t.dosis)}});save();render();hojaAviso(ex)},
+ comprobar:function(){hojaComprobar()},
+ cperm:function(){if(LN&&LN.requestPermissions)LN.requestPermissions().then(estadosAvisos).catch(function(){});else err('Solo funciona en el móvil.')},
+ cexacta:function(){if(LN&&LN.changeExactNotificationSetting)LN.changeExactNotificationSetting().then(estadosAvisos).catch(function(){});else err('Solo funciona en el móvil.')},
+ cprobar:function(){if(!LN){return err('Solo funciona en el móvil.')}
+  LN.schedule({notifications:[{id:7,title:'Prueba de aviso',body:'Si oyes esto, los avisos funcionan.',channelId:'avisos',schedule:{at:new Date(Date.now()+60000),allowWhileIdle:true}}]}).then(function(){err('Listo. Bloquea el móvil: en 1 minuto debe sonar.')}).catch(function(e){err('No se ha podido programar: '+e)})},
+ cmarcar:function(){S.guia=true;save();cerrar();render()},
  cerrar:function(){cerrar()}
 };
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset)});
@@ -284,6 +354,10 @@ document.addEventListener('input',function(e){var t=e.target;if(!w||!t)return;
  if(t.dataset&&t.dataset.wh)w.horas[t.dataset.wh]=t.value});
 document.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.hp&&t.value){perf().horas[t.dataset.hp]=t.value;save();render()}});
 load();
+if(LN){try{if(LN.createChannel)LN.createChannel({id:'avisos',name:'Avisos de medicación',description:'Recordatorios de las tomas',importance:5,visibility:1,vibration:true,lights:true});
+ if(LN.addListener)LN.addListener('localNotificationActionPerformed',function(ev){var x=ev&&ev.notification&&ev.notification.extra;if(x&&x.perfil)abrirAviso(x)})}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){replanificar();if(w&&w.ck)estadosAvisos();else if(!$('#sheet').classList.contains('on'))render()}});
+replanificar();
 if(S.perfiles.length===1){S.actual=S.perfiles[0].id;v.p='app'}
 render();
 setInterval(function(){if(!$('#sheet').classList.contains('on')&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.hp))render()},60000);
