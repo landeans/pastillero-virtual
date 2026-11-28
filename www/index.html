@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de alarma</title>
+<style>
+body{font-family:sans-serif;font-size:22px;padding:20px}
+button{display:block;width:100%;min-height:64px;font-size:22px;margin:16px 0}
+#m{padding:12px;background:#eee}
+</style>
+</head>
+<body>
+<h1>Prueba de alarma</h1>
+<button id="b1">1. Dar permisos</button>
+<button id="b2">2. Probar alarma en 1 minuto</button>
+<p id="m">Pulsa el botón 1.</p>
+<script>
+const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+function say(t){document.getElementById('m').textContent=t}
+document.getElementById('b1').onclick = async () => {
+  try { const r = await LN.requestPermissions(); say('Permiso de avisos: ' + r.display); }
+  catch(e) { say('Error: ' + e); }
+};
+document.getElementById('b2').onclick = async () => {
+  try {
+    const at = new Date(Date.now() + 60000);
+    await LN.schedule({notifications:[{id:1,title:'Prueba de alarma',body:'Si ves esto, la alarma funciona',schedule:{at:at,allowWhileIdle:true}}]});
+    say('Alarma programada. Bloquea el móvil y espera 1 minuto.');
+  } catch(e) { say('Error: ' + e); }
+};
+</script>
+</body>
+</html>
