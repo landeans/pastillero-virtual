@@ -2,53 +2,292 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prueba de alarma</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pastillero virtual</title>
 <style>
-body{font-family:sans-serif;font-size:22px;padding:20px}
-button{display:block;width:100%;min-height:64px;font-size:22px;margin:16px 0}
-#m{padding:12px;background:#eee}
+:root{--bg:#F5F7F4;--tx:#18221D;--mu:#55605A;--ln:#CDD4CE;--vd:#1E7B46;--na:#B85400;--ro:#B3261E;--gr:#5F6862}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:20px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 0}
+#app{padding:14px 14px 190px;max-width:640px;margin:0 auto}
+h1{font-size:30px;line-height:1.15;margin:6px 0 4px}
+h2{font-size:25px;line-height:1.2;margin:0 0 12px}
+p{margin:6px 0}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:52px;min-width:52px;padding:10px 16px;border-radius:12px;border:2px solid var(--tx);background:#fff;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid #1F5FA8;outline-offset:2px}
+.pri{background:var(--vd);border-color:var(--vd);color:#fff;font-weight:700}
+.sec{border-color:var(--ln);background:#fff;font-size:18px}
+.mu{color:var(--mu);font-size:18px}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.gran{font-size:44px;font-weight:800;line-height:1.1;margin:4px 0 0;text-transform:capitalize}
+.cuenta{font-size:26px;font-weight:700;margin:2px 0 14px}
+.card{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--ln);border-radius:16px;padding:12px;margin:12px 0}
+.card .ent{flex:1;display:flex;align-items:center;gap:14px;text-align:left;border:0;background:none;padding:4px;min-height:64px}
+.av{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;font-weight:800;flex:none}
+.pend{font-size:18px;font-weight:700}
+.pend.ok{color:var(--vd)}.pend.no{color:var(--na)}
+.pas{border-radius:16px;margin:12px 0;overflow:hidden;border:3px solid var(--c);background:#fff}
+.pas>.cp{width:100%;display:flex;align-items:center;gap:12px;border:0;border-radius:0;background:var(--c);color:var(--t);min-height:64px;text-align:left;font-weight:700}
+.cp .nm{flex:1;font-size:24px}.cp .hr{font-size:22px}.cp .nn{font-size:18px}.cp svg{flex:none}
+.cu{padding:8px 12px 14px}
+.fila{display:grid;grid-template-columns:52px 1fr auto;gap:8px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--ln)}
+.fila:last-of-type{border-bottom:0}
+.fila .pi{width:52px;height:52px}
+.inf b{display:block;font-size:22px}
+.inf span{color:var(--mu);font-size:18px}
+.acc{grid-column:1/4;display:flex;gap:8px}
+.est{min-width:120px;min-height:60px;font-weight:700;font-size:19px;border-width:3px}
+.est.no{border-color:var(--gr);color:var(--gr)}
+.est.toca{border-color:var(--na);background:#FFF1E0;color:var(--na)}
+.est.ok{border-color:var(--vd);background:var(--vd);color:#fff}
+.est.tarde{border-color:var(--ro);background:#FDECEA;color:var(--ro)}
+.hp{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+input[type=text],input[type=time],input[type=number],textarea{width:100%;min-height:52px;padding:10px 12px;border:2px solid var(--tx);border-radius:12px;background:#fff}
+input[type=time]{width:auto}
+input[type=number]{width:140px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.opc{font-weight:400;color:var(--mu)}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+.op{min-width:72px}
+.op.sel{background:var(--tx);color:#fff}
+.of{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:96px;padding:8px 10px}
+.of svg{width:52px;height:52px}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--tx);display:block}
+.col{width:56px;height:56px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--ln);color:#fff;font-size:28px;padding:0}
+.col.sel{box-shadow:0 0 0 4px var(--tx)}
+.col.sel::after{content:"✓"}
+#sheet{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 14px 40px;display:none;z-index:20}
+#sheet.on{display:block}
+#sheet .in{max-width:640px;margin:0 auto}
+.fila2{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.fila2 button{flex:1}
+.err{color:var(--ro);font-weight:700;min-height:26px;margin-top:10px}
+.peligro{border-color:var(--ro);color:var(--ro)}
+.res{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}
+.res .t{color:var(--mu);font-size:17px}
+#pie{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--ln);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+#pie .ley{font-size:16px;text-align:center;color:var(--mu);padding:6px 10px 0}
+#tabs{display:none;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px}
+#tabs button{min-height:56px;padding:6px 2px;font-size:17px;font-weight:700;border-color:var(--ln)}
+#tabs button.on{background:var(--vd);border-color:var(--vd);color:#fff}
 </style>
 </head>
 <body>
-<h1>Prueba de alarma</h1>
-<button id="b1">1. Dar permisos</button>
-<button id="b2">2. Probar alarma en 1 minuto</button>
-<button id="b3">3. Prueba de la noche</button>
-<button id="b4">4. Ver avisos pendientes</button>
-<p id="m">Pulsa el botón 1.</p>
+<div id="app"></div>
+<div id="sheet"><div class="in" id="sin"></div></div>
+<div id="pie"><div class="ley" id="ley">Solo es un recordatorio. No receta ni da instrucciones.</div>
+<nav id="tabs" aria-label="Menú principal">
+<button data-a="tab" data-t="hoy">Hoy</button><button data-a="tab" data-t="med">Medicinas</button><button data-a="tab" data-t="cit">Citas</button><button data-a="tab" data-t="aj">Ajustes</button>
+</nav></div>
 <script>
-const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
-function say(t){document.getElementById('m').textContent=t}
-function hora(d){return d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
-document.getElementById('b1').onclick = async () => {
-  try { const r = await LN.requestPermissions(); say('Permiso de avisos: ' + (r.display==='granted' ? 'concedido' : r.display)); }
-  catch(e) { say('Error: ' + e); }
+(function(){
+var K='pv2',S,v={p:'perfiles',tab:'hoy',ab:null},w=null;
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var COLS=['#1E7B46','#2C3E7A','#B02A63','#8A4B0F','#0B7285','#5F3DC4'];
+var SV='<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">';
+var PAST=[
+{id:'m',nom:'Mañana',c:'#F2C230',t:'#2B2200',i:SV+'<path d="M4 23h24M8 23a8 8 0 0 1 16 0M16 7v4M5 12l3 3M27 12l-3 3"/></svg>'},
+{id:'t',nom:'Mediodía',c:'#B02A63',t:'#FFFFFF',i:SV+'<circle cx="16" cy="16" r="5.5" fill="currentColor"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M7 25l3-3M22 10l3-3"/></svg>'},
+{id:'n',nom:'Noche',c:'#2C3E7A',t:'#FFFFFF',i:SV+'<path d="M23 21A10 10 0 0 1 12 6a10 10 0 1 0 11 15z" fill="currentColor"/></svg>'}];
+var DOSIS=[[1,'¼'],[2,'½'],[4,'1'],[6,'1½'],[8,'2']];
+var FORMAS=[['redonda','Redonda'],['ovalada','Ovalada'],['alargada','Alargada'],['capsula','Cápsula']];
+var COLORES=[['blanco','Blanca','#FFFFFF'],['amarillo','Amarilla','#F2C230'],['naranja','Naranja','#F08A24'],['rosa','Rosa','#F29BB8'],['rojo','Roja','#D64545'],['azul','Azul','#4A90D9'],['verde','Verde','#4CAF6A'],['marron','Marrón','#8B5A2B']];
+var TAMS=[['p','Pequeña'],['m','Mediana'],['g','Grande']];
+var DIAS=[['L',1],['M',2],['X',3],['J',4],['V',5],['S',6],['D',0]];
+var LEY='Solo es un recordatorio. No receta ni da instrucciones. Esta app no indica qué medicinas tomar, ni cuánto, ni cuándo: eso lo decide tu médico o tu farmacéutico. Tus datos se guardan solo en este móvil.';
+function load(){try{S=JSON.parse(localStorage.getItem(K))}catch(e){}if(!S||!S.perfiles)S={perfiles:[],actual:null}}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function id(){return Math.random().toString(36).slice(2,10)}
+function perf(i){return S.perfiles.filter(function(p){return p.id===(i||S.actual)})[0]}
+function pills(p){return p.pastillas.filter(function(x){return!x.terminada})}
+function pill(i){return pills(perf()).filter(function(x){return x.id===i})[0]}
+function hoy(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function regHoy(p){var k=hoy();p.reg[k]=p.reg[k]||{};return p.reg[k]}
+function mins(h){var a=(h||'0:0').split(':');return(+a[0])*60+(+a[1])}
+function ahora(){var d=new Date();return d.getHours()*60+d.getMinutes()}
+function horaT(p,t){return t.hora||p.horas[t.past]}
+function dosTxt(q){var d=DOSIS.filter(function(z){return z[0]==q})[0]||DOSIS[2];return d[1]+(q<=4?' pastilla':' pastillas')}
+function colorDe(c){var r=COLORES.filter(function(z){return z[0]===c})[0];return r?r[2]:null}
+function nPast(q){return PAST.filter(function(z){return z.id===q})[0]}
+function filas(p){var d=new Date().getDay(),r=[];
+ pills(p).forEach(function(x){if(x.si)return;if(x.dias&&x.dias.indexOf(d)<0)return;
+  x.horario.forEach(function(t){r.push({x:x,t:t,k:x.id+'|'+t.past})})});return r}
+function tomada(p,k){return!!regHoy(p)[k]}
+function estado(p,f){if(tomada(p,f.k))return'ok';var h=mins(horaT(p,f.t)),n=ahora();if(n<h)return'no';return n<=h+120?'toca':'tarde'}
+function pendientes(p){return filas(p).filter(function(f){return!tomada(p,f.k)}).length}
+var SIM={no:'○ Aún no',toca:'● Toca',ok:'✓ Tomada',tarde:'! Pasada'};
+
+function ico(ap,px){ap=ap||{};var has=ap.forma||ap.color||ap.tam,col=colorDe(ap.color)||'#E3E7E3',s={p:.62,m:.82,g:1}[ap.tam]||.82,f=ap.forma||'capsula',ra=ap.ranura==='si';
+ var st='stroke="#18221D" stroke-width="2.5"'+(has?'':' stroke-dasharray="4 3"'),h='',L='';
+ if(f==='redonda'){var r=20*s;h='<circle cx="24" cy="24" r="'+r+'" fill="'+col+'" '+st+'/>';if(ra)L='<path d="M'+(24-r)+' 24h'+(2*r)+'" '+st+'/>'}
+ else if(f==='ovalada'){var rx=22*s,ry=14*s;h='<ellipse cx="24" cy="24" rx="'+rx+'" ry="'+ry+'" fill="'+col+'" '+st+'/>';if(ra)L='<path d="M24 '+(24-ry)+'v'+(2*ry)+'" '+st+'/>'}
+ else{var W=42*s,H=(f==='capsula'?16:15)*s,rr=f==='capsula'?H/2:4;h='<rect x="'+(24-W/2)+'" y="'+(24-H/2)+'" width="'+W+'" height="'+H+'" rx="'+rr+'" fill="'+col+'" '+st+'/>';if(ra||f==='capsula')L='<path d="M24 '+(24-H/2)+'v'+H+'" '+st+'/>'}
+ return'<svg class="pi" viewBox="0 0 48 48" width="'+(px||52)+'" height="'+(px||52)+'" aria-hidden="true">'+h+L+'</svg>'}
+
+function render(){
+ var a=$('#app'),tabs=$('#tabs'),ley=$('#ley');
+ if(v.p==='perfiles'){tabs.style.display='none';ley.style.display=S.perfiles.length?'none':'block';a.innerHTML=vPerfiles();return}
+ tabs.style.display='grid';ley.style.display=v.tab==='hoy'?'block':'none';
+ Array.prototype.forEach.call(tabs.children,function(b){b.classList.toggle('on',b.dataset.t===v.tab)});
+ a.innerHTML=v.tab==='hoy'?vHoy():v.tab==='med'?vMed():v.tab==='aj'?vAj():'<h1>Citas</h1><p>Esta pantalla llegará en una próxima parte.</p>';
+}
+function vPerfiles(){
+ var h='<h1>¿Quién eres?</h1>';
+ if(!S.perfiles.length)h+='<p>Bienvenido a Pastillero virtual. Para empezar, crea tu perfil.</p><p class="mu">'+esc(LEY)+'</p>';
+ S.perfiles.forEach(function(p){var n=pendientes(p),t=pills(p).length;
+  var s=!t?'Sin medicinas':n?n+(n==1?' pendiente':' pendientes'):'Todo tomado';
+  h+='<div class="card"><button class="ent" data-a="entrar" data-id="'+p.id+'"><span class="av" style="background:'+p.color+'">'+esc(p.nombre.charAt(0).toUpperCase())+'</span><span><b>'+esc(p.nombre)+'</b><br><span class="pend '+(t&&!n?'ok':n?'no':'')+'">'+(t&&!n?'✓ ':n?'● ':'')+s+'</span></span></button><button class="sec" data-a="editperfil" data-id="'+p.id+'">Editar</button></div>'});
+ if(S.perfiles.length<15)h+='<button class="pri" style="width:100%" data-a="nuevoperfil">Añadir perfil</button>';
+ else h+='<p class="mu">Has llegado al máximo de 15 perfiles.</p>';
+ return h}
+function vHoy(){
+ var p=perf(),d=new Date(),F=filas(p),n=F.length,ok=F.filter(function(f){return tomada(p,f.k)}).length,ab=v.ab;
+ if(!ab){var nm=ahora();ab='m';PAST.forEach(function(q){if(mins(p.horas[q.id])<=nm)ab=q.id})}
+ var h='<div class="cab"><span class="mu"><b>'+esc(p.nombre)+'</b></span><button class="sec" data-a="perfiles">Cambiar perfil</button></div>';
+ h+='<p class="gran">'+d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})+'</p><p class="cuenta">'+ok+' de '+n+' tomadas</p>';
+ PAST.forEach(function(q){
+  var l=F.filter(function(f){return f.t.past===q.id}),o=l.filter(function(f){return tomada(p,f.k)}).length,abierto=ab===q.id;
+  h+='<section class="pas" style="--c:'+q.c+';--t:'+q.t+'"><button class="cp" data-a="abrir" data-id="'+q.id+'" aria-expanded="'+abierto+'">'+q.i+'<span class="nm">'+q.nom+'</span><span class="hr">'+p.horas[q.id]+'</span><span class="nn">'+o+'/'+l.length+'</span></button>';
+  if(abierto){h+='<div class="cu">';
+   if(!l.length)h+='<p class="mu">No hay medicinas en este pastillero.</p>';
+   l.sort(function(a,b){return mins(horaT(p,a.t))-mins(horaT(p,b.t))}).forEach(function(f){var e=estado(p,f);
+    h+='<div class="fila">'+ico(f.x.ap)+'<div class="inf"><b>'+esc(f.x.nombre)+'</b><span>'+dosTxt(f.t.dosis)+' · '+horaT(p,f.t)+'</span></div><button class="est '+e+'" data-a="tomar" data-k="'+f.k+'">'+SIM[e]+'</button><div class="acc"><button class="sec" data-a="para" data-id="'+f.x.id+'">¿Para qué?</button><button class="sec" data-a="editar" data-id="'+f.x.id+'">Editar</button></div></div>'});
+   if(l.length)h+='<button class="pri" style="width:100%;margin-top:10px" data-a="todas" data-id="'+q.id+'">Todas tomadas</button>';
+   h+='<div class="hp"><label style="margin:0" for="hp-'+q.id+'">Hora del pastillero</label><input type="time" id="hp-'+q.id+'" data-hp="'+q.id+'" value="'+p.horas[q.id]+'"></div></div>'}
+  h+='</section>'});
+ var SI=pills(p).filter(function(x){return x.si});
+ if(SI.length){h+='<h2 style="margin-top:20px">Solo si hace falta</h2>';
+  SI.forEach(function(x){var c=regHoy(p)[x.id+'|n']||0;
+   h+='<div class="card">'+ico(x.ap)+'<div style="flex:1"><b>'+esc(x.nombre)+'</b><br><span class="mu">Hoy: '+c+(c==1?' toma':' tomas')+'</span></div><button class="pri" data-a="masuna" data-id="'+x.id+'">He tomado una</button>'+(c?'<button class="sec" data-a="menosuna" data-id="'+x.id+'">Deshacer</button>':'')+'</div>'})}
+ h+='<button class="sec" style="width:100%;margin-top:10px" data-a="nueva">Añadir medicina</button>';
+ return h}
+function resumenHorario(p,x){if(x.si)return'Solo si hace falta';return x.horario.map(function(t){return nPast(t.past).nom+' '+horaT(p,t)}).join(' · ')}
+function vMed(){
+ var p=perf(),ps=pills(p),h='<h1>Medicinas</h1>';
+ if(!ps.length)h+='<p>Todavía no hay ninguna medicina.</p>';
+ ps.forEach(function(x){var st=Math.floor((x.stock||0)/4),r=(x.stock||0)%4;
+  h+='<div class="card">'+ico(x.ap)+'<div style="flex:1"><b>'+esc(x.nombre)+'</b><br><span class="mu">'+esc(resumenHorario(p,x))+'<br>Tienes '+st+(r?' y '+DOSIS.filter(function(z){return z[0]===r})[0][1]:'')+' pastillas</span></div><button class="sec" data-a="editar" data-id="'+x.id+'">Editar</button></div>'});
+ return h+'<button class="pri" style="width:100%;margin-top:8px" data-a="nueva">Añadir medicina</button>'}
+function vAj(){return'<h1>Ajustes</h1><h2>Aviso legal</h2><p>'+esc(LEY)+'</p><p class="mu">Más ajustes llegarán en las siguientes partes.</p>'}
+
+function hoja(h,top){$('#sin').innerHTML=h;var s=$('#sheet');s.classList.add('on');if(top)s.scrollTop=0}
+function cerrar(){$('#sheet').classList.remove('on');$('#sin').innerHTML='';w=null}
+function err(t){var e=$('#err');if(e)e.textContent=t}
+function opts(a,list,sel,fn){return'<div class="ops">'+list.map(function(z){return fn(z,z[0]===sel)}).join('')+'</div>'}
+
+function hojaPerfil(i){var p=i?perf(i):null;w={perfil:true,id:i||null,color:p?p.color:COLS[S.perfiles.length%COLS.length]};
+ hoja('<h2>'+(p?'Editar perfil':'Nuevo perfil')+'</h2><label for="f-nom">Nombre</label><input type="text" id="f-nom" maxlength="20" value="'+esc(p?p.nombre:'')+'"><label>Color</label><div class="ops">'+COLS.map(function(c){return'<button class="col'+(c===w.color?' sel':'')+'" data-a="color" data-v="'+c+'" style="background:'+c+'" aria-label="Color"></button>'}).join('')+'</div><div class="err" id="err"></div><div class="fila2"><button class="pri" data-a="guardaperfil">Guardar</button><button data-a="cerrar">Cancelar</button></div>'+(p?'<div class="fila2"><button class="peligro" data-a="borraperfil">Quitar este perfil</button></div>':''),true)}
+function hojaPara(i){var x=pill(i);w={paraId:i};
+ hoja('<h2>'+esc(x.nombre)+'</h2><label for="f-para">¿Para qué la tomas?</label>'+(x.para?'':'<p class="mu">Todavía no has escrito nada. Puedes anotarlo aquí.</p>')+'<textarea id="f-para" rows="5">'+esc(x.para||'')+'</textarea><div class="fila2"><button class="pri" data-a="guardapara">Guardar</button><button data-a="cerrar">Cerrar</button></div>',true)}
+
+/* ---------- asistente de medicina ---------- */
+var GRUPO={nombre:1,dosis:2,cuando:3,misma:3,horas:3,cant:4,forma:5,color:5,tam:5,ranura:5,para:6};
+function nuevoW(x){var p=perf(),d=x?(x.horario[0]?x.horario[0].dosis:x.dosis||4):4;
+ w={med:true,id:x?x.id:null,nombre:x?x.nombre:'',dosis:d,si:x?!!x.si:false,past:x?x.horario.map(function(t){return t.past}):[],
+  misma:true,dp:{},horas:{},dias:x&&x.dias?x.dias.slice():null,eligeDias:!!(x&&x.dias),
+  cant:x?String(Math.round((x.stock||0)/4*100)/100).replace('.',','):'',ap:x&&x.ap?JSON.parse(JSON.stringify(x.ap)):{},para:x&&x.para||'',nota:x&&x.nota||'',paso:'nombre',volver:false};
+ PAST.forEach(function(q){w.horas[q.id]=p.horas[q.id]});
+ if(x)x.horario.forEach(function(t){w.dp[t.past]=t.dosis;w.horas[t.past]=horaT(p,t);if(t.dosis!==d)w.misma=false});
+ if(x){w.paso='resumen'}}
+function pasos(){var a=['nombre','dosis','cuando'];if(!w.si&&w.past.length>1)a.push('misma');if(!w.si)a.push('horas');a.push('cant','forma','color','tam','ranura','para','resumen');return a}
+function dosisBtns(attr,sel,extra){return'<div class="ops">'+DOSIS.map(function(d){return'<button class="op'+(d[0]===sel?' sel':'')+'" data-a="'+attr+'" data-v="'+d[0]+'"'+(extra||'')+'>'+d[1]+'</button>'}).join('')+'</div>'}
+function vPaso(){
+ var s=w.paso,P=pasos(),i=P.indexOf(s),g=GRUPO[s],h='',auto=(s==='forma'||s==='color'||s==='tam'||s==='ranura');
+ h+='<p class="mu">'+(g?'Paso '+g+' de 6':'Resumen')+'</p>';
+ if(s==='nombre')h+='<h2>¿Cómo se llama la medicina?</h2><input type="text" id="w-nom" maxlength="40" value="'+esc(w.nombre)+'" autocomplete="off">';
+ if(s==='dosis')h+='<h2>¿Cuánto tomas cada vez?</h2>'+dosisBtns('wdosis',w.dosis);
+ if(s==='cuando'){h+='<h2>¿Cuándo la tomas?</h2><p class="mu">Puedes marcar más de uno.</p><div class="ops">'+PAST.map(function(q){return'<button class="op'+(w.past.indexOf(q.id)>=0?' sel':'')+'" data-a="wp" data-v="'+q.id+'">'+q.nom+'</button>'}).join('')+'</div><p style="margin-top:14px">O si no tiene hora fija:</p><button class="op'+(w.si?' sel':'')+'" data-a="wsi">Solo si hace falta</button>'}
+ if(s==='misma'){h+='<h2>¿Es la misma dosis a todas las horas?</h2><div class="ops"><button class="op'+(w.misma?' sel':'')+'" data-a="wmisma" data-v="1">Sí</button><button class="op'+(!w.misma?' sel':'')+'" data-a="wmisma" data-v="0">No</button></div>';
+  if(!w.misma)w.past.forEach(function(q){h+='<label>'+nPast(q).nom+'</label>'+dosisBtns('wdp',w.dp[q]||w.dosis,' data-p="'+q+'"')})}
+ if(s==='horas'){h+='<h2>Horas y días</h2>';
+  w.past.forEach(function(q){h+='<label for="wh-'+q+'">'+nPast(q).nom+'</label><input type="time" id="wh-'+q+'" data-wh="'+q+'" value="'+w.horas[q]+'">'});
+  h+='<label>Días</label><div class="ops"><button class="op'+(!w.eligeDias?' sel':'')+'" data-a="wtodos">Todos los días</button><button class="op'+(w.eligeDias?' sel':'')+'" data-a="weligedias">Elegir días</button></div>';
+  if(w.eligeDias)h+='<div class="ops" style="margin-top:10px">'+DIAS.map(function(d){return'<button class="op'+(w.dias&&w.dias.indexOf(d[1])>=0?' sel':'')+'" data-a="wdia" data-v="'+d[1]+'">'+d[0]+'</button>'}).join('')+'</div>'}
+ if(s==='cant')h+='<h2>¿Cuántas pastillas tienes ahora?</h2><input type="number" id="w-cant" inputmode="decimal" min="0" step="0.25" value="'+esc(w.cant.replace(',','.'))+'"><p class="mu">Aproximado vale. Si tienes media pastilla, escribe 0,5.</p>';
+ if(s==='forma')h+='<h2>¿Qué forma tiene?</h2><p class="mu">Opcional. Ayuda a reconocerla.</p><div class="ops">'+FORMAS.map(function(z){return'<button class="of'+(w.ap.forma===z[0]?' sel':'')+'" data-a="wap" data-k="forma" data-v="'+z[0]+'">'+ico({forma:z[0],color:w.ap.color||'blanco',tam:'m'},52)+'<span>'+z[1]+'</span></button>'}).join('')+'</div>';
+ if(s==='color')h+='<h2>¿De qué color es?</h2><p class="mu">Opcional.</p><div class="ops">'+COLORES.map(function(z){return'<button class="of'+(w.ap.color===z[0]?' sel':'')+'" data-a="wap" data-k="color" data-v="'+z[0]+'"><span class="sw" style="background:'+z[2]+'"></span><span>'+z[1]+'</span></button>'}).join('')+'</div>';
+ if(s==='tam')h+='<h2>¿De qué tamaño es?</h2><p class="mu">Opcional.</p><div class="ops">'+TAMS.map(function(z){return'<button class="of'+(w.ap.tam===z[0]?' sel':'')+'" data-a="wap" data-k="tam" data-v="'+z[0]+'">'+ico({forma:w.ap.forma||'redonda',color:w.ap.color||'blanco',tam:z[0]},52)+'<span>'+z[1]+'</span></button>'}).join('')+'</div>';
+ if(s==='ranura')h+='<h2>¿Tiene una ranura?</h2><p class="mu">Opcional. La raya para partirla.</p><div class="ops"><button class="op'+(w.ap.ranura==='si'?' sel':'')+'" data-a="wap" data-k="ranura" data-v="si">Sí</button><button class="op'+(w.ap.ranura==='no'?' sel':'')+'" data-a="wap" data-k="ranura" data-v="no">No</button></div>';
+ if(s==='para')h+='<h2>Para qué y nota</h2><label for="w-para">¿Para qué la tomas? <span class="opc">(Opcional)</span></label><textarea id="w-para" rows="3">'+esc(w.para)+'</textarea><label for="w-nota">Nota <span class="opc">(Opcional)</span></label><textarea id="w-nota" rows="3">'+esc(w.nota)+'</textarea>';
+ if(s==='resumen'){h+='<h2>Resumen</h2>';
+  var li=function(t,val,paso){return'<div class="res"><div><b>'+t+'</b><br>'+val+'</div><button class="sec" data-a="irpaso" data-s="'+paso+'">Cambiar</button></div>'};
+  var ds=w.si||!w.past.length?'':w.past.map(function(q){return nPast(q).nom+' '+dosTxt(w.misma?w.dosis:(w.dp[q]||w.dosis))}).join('<br>');
+  h+=li('Medicina',esc(w.nombre)||'—','nombre')+li('Cuánto',w.si?dosTxt(w.dosis):ds,'dosis')+li('Cuándo',w.si?'Solo si hace falta':w.past.map(function(q){return nPast(q).nom+' '+w.horas[q]}).join('<br>')+'<br>'+(w.dias?DIAS.filter(function(d){return w.dias.indexOf(d[1])>=0}).map(function(d){return d[0]}).join(' '):'Todos los días'),'cuando')+li('Pastillas que tienes',esc(w.cant)||'—','cant')+li('Aspecto',(w.ap.forma||w.ap.color||w.ap.tam?ico(w.ap,44):'Sin describir'),'forma')+li('¿Para qué?',esc(w.para)||'Sin anotar','para')+li('Nota',esc(w.nota)||'Sin nota','para')}
+ h+='<div class="err" id="err"></div><div class="fila2">';
+ if(s==='resumen')h+='<button class="pri" data-a="wguardar">Guardar</button>';
+ else{h+='<button data-a="watras">'+(i===0?'Cancelar':'Atrás')+'</button>';h+=auto?'<button data-a="wsig" data-skip="1">Saltar</button>':'<button class="pri" data-a="wsig">Siguiente</button>'}
+ h+='</div>';
+ if(s==='resumen'&&w.id)h+='<div class="fila2"><button class="peligro" data-a="terminar">He terminado este tratamiento</button></div>';
+ if(s==='resumen')h+='<div class="fila2"><button data-a="cerrar">Cancelar</button></div>';
+ return h}
+function irA(s,top){w.paso=s;hoja(vPaso(),top)}
+function sig(skip){var P=pasos(),i=P.indexOf(w.paso),s=w.paso;
+ if(!skip){
+  if(s==='nombre'&&!w.nombre.trim())return err('Escribe el nombre de la medicina.');
+  if(s==='cuando'&&!w.si&&!w.past.length)return err('Elige cuándo la tomas.');
+  if(s==='horas'){if(w.eligeDias&&(!w.dias||!w.dias.length))return err('Elige al menos un día.');for(var q in w.horas)if(!w.horas[q])return err('Escribe todas las horas.')}
+  if(s==='cant'&&(w.cant===''||isNaN(parseFloat(w.cant.replace(',','.')))))return err('Escribe cuántas pastillas tienes.')}
+ if(w.volver&&s!=='resumen'){return irA('resumen',true)}
+ irA(P[Math.min(i+1,P.length-1)],true)}
+
+var A={
+ entrar:function(d){S.actual=d.id;v.p='app';v.tab='hoy';v.ab=null;save();render()},
+ perfiles:function(){v.p='perfiles';render()},
+ nuevoperfil:function(){hojaPerfil()},
+ editperfil:function(d){hojaPerfil(d.id)},
+ color:function(d){w.color=d.v;Array.prototype.forEach.call($('#sin').querySelectorAll('[data-a="color"]'),function(x){x.classList.toggle('sel',x.dataset.v===d.v)})},
+ guardaperfil:function(){var n=$('#f-nom').value.trim();if(!n)return err('Escribe un nombre.');
+  if(w.id){var p=perf(w.id);p.nombre=n;p.color=w.color}
+  else{var np={id:id(),nombre:n,color:w.color,horas:{m:'08:00',t:'14:00',n:'21:00'},pastillas:[],reg:{}};S.perfiles.push(np);if(S.perfiles.length===1){S.actual=np.id;v.p='app';v.tab='hoy';v.ab=null}}
+  save();cerrar();render()},
+ borraperfil:function(){if(!confirm('¿Quitar este perfil y todas sus medicinas?'))return;S.perfiles=S.perfiles.filter(function(p){return p.id!==w.id});save();cerrar();v.p='perfiles';render()},
+ tab:function(d){v.tab=d.t;render()},
+ abrir:function(d){v.ab=v.ab===d.id?'ninguno':d.id;render()},
+ tomar:function(d){var p=perf(),R=regHoy(p),a=d.k.split('|'),x=pill(a[0]),t=x.horario.filter(function(z){return z.past===a[1]})[0];
+  x.stock=x.stock||0;if(R[d.k]){delete R[d.k];x.stock+=t.dosis}else{R[d.k]=true;x.stock=Math.max(0,x.stock-t.dosis)}save();render()},
+ todas:function(d){var p=perf(),R=regHoy(p);filas(p).forEach(function(f){if(f.t.past===d.id&&!R[f.k]){R[f.k]=true;f.x.stock=Math.max(0,(f.x.stock||0)-f.t.dosis)}});save();render()},
+ masuna:function(d){var p=perf(),R=regHoy(p),x=pill(d.id),k=d.id+'|n';R[k]=(R[k]||0)+1;x.stock=Math.max(0,(x.stock||0)-x.dosis);save();render()},
+ menosuna:function(d){var p=perf(),R=regHoy(p),x=pill(d.id),k=d.id+'|n';if(R[k]){R[k]--;x.stock=(x.stock||0)+x.dosis}save();render()},
+ para:function(d){hojaPara(d.id)},
+ guardapara:function(){pill(w.paraId).para=$('#f-para').value.trim();save();cerrar();render()},
+ nueva:function(){nuevoW(null);irA('nombre',true)},
+ editar:function(d){nuevoW(pill(d.id));w.volver=true;irA('resumen',true)},
+ irpaso:function(d){w.volver=true;irA(d.s,true)},
+ watras:function(){var P=pasos(),i=P.indexOf(w.paso);if(i<=0)return cerrar();w.volver=false;irA(P[i-1],true)},
+ wsig:function(d){sig(!!d.skip)},
+ wdosis:function(d){w.dosis=+d.v;irA('dosis')},
+ wp:function(d){w.si=false;var i=w.past.indexOf(d.v);if(i>=0)w.past.splice(i,1);else w.past.push(d.v);w.past.sort(function(a,b){return'mtn'.indexOf(a)-'mtn'.indexOf(b)});irA('cuando')},
+ wsi:function(){w.si=!w.si;if(w.si)w.past=[];irA('cuando')},
+ wmisma:function(d){w.misma=d.v==='1';irA('misma')},
+ wdp:function(d){w.dp[d.p]=+d.v;irA('misma')},
+ wtodos:function(){w.eligeDias=false;w.dias=null;irA('horas')},
+ weligedias:function(){w.eligeDias=true;w.dias=w.dias||[];irA('horas')},
+ wdia:function(d){var n=+d.v,i=w.dias.indexOf(n);if(i>=0)w.dias.splice(i,1);else w.dias.push(n);irA('horas')},
+ wap:function(d){w.ap[d.k]=d.v;sig(true)},
+ wguardar:function(){
+  var p=perf(),x=w.id?pill(w.id):null,H=[];
+  if(!x){x={id:id(),terminada:false,reg:0};p.pastillas.push(x)}
+  w.past.forEach(function(q){H.push({past:q,dosis:w.misma?w.dosis:(w.dp[q]||w.dosis),hora:w.horas[q]===p.horas[q]?'':w.horas[q]})});
+  x.nombre=w.nombre.trim();x.dosis=w.dosis;x.si=w.si;x.horario=w.si?[]:H;x.dias=w.eligeDias?w.dias:null;
+  x.stock=Math.round(parseFloat(String(w.cant).replace(',','.'))*4)||0;x.ap=w.ap;x.para=w.para.trim();x.nota=w.nota.trim();
+  v.ab=w.past[0]||v.ab;save();cerrar();render()},
+ terminar:function(){if(!confirm('¿Has terminado este tratamiento? Se guardará aparte, no se borra.'))return;pill(w.id).terminada=true;save();cerrar();render()},
+ cerrar:function(){cerrar()}
 };
-document.getElementById('b2').onclick = async () => {
-  try {
-    const at = new Date(Date.now() + 60000);
-    await LN.schedule({notifications:[{id:1,title:'Prueba de alarma',body:'Si ves esto, la alarma funciona',schedule:{at:at,allowWhileIdle:true}}]});
-    say('Alarma programada. Bloquea el móvil y espera 1 minuto.');
-  } catch(e) { say('Error: ' + e); }
-};
-document.getElementById('b3').onclick = async () => {
-  try {
-    const pruebas = [[15,'15 minutos'],[60,'1 hora'],[180,'3 horas'],[360,'6 horas'],[480,'8 horas']];
-    const lineas = [];
-    const notis = pruebas.map((p,i) => {
-      const at = new Date(Date.now() + p[0]*60000);
-      lineas.push(hora(at) + ' (' + p[1] + ')');
-      return {id:20+i,title:'Prueba de la noche',body:'Aviso a las ' + hora(at) + ', a los ' + p[1],schedule:{at:at,allowWhileIdle:true}};
-    });
-    await LN.schedule({notifications:notis});
-    say('Programados: ' + lineas.join(' · ') + '. Bloquea el móvil y no lo toques.');
-  } catch(e) { say('Error: ' + e); }
-};
-document.getElementById('b4').onclick = async () => {
-  try { const p = await LN.getPending(); say('Avisos pendientes: ' + p.notifications.length); }
-  catch(e) { say('Error: ' + e); }
-};
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset)});
+document.addEventListener('input',function(e){var t=e.target;if(!w||!t)return;
+ if(t.id==='w-nom')w.nombre=t.value;
+ if(t.id==='w-cant')w.cant=t.value;
+ if(t.id==='w-para')w.para=t.value;
+ if(t.id==='w-nota')w.nota=t.value;
+ if(t.dataset&&t.dataset.wh)w.horas[t.dataset.wh]=t.value});
+document.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.hp&&t.value){perf().horas[t.dataset.hp]=t.value;save();render()}});
+load();
+if(S.perfiles.length===1){S.actual=S.perfiles[0].id;v.p='app'}
+render();
+setInterval(function(){if(!$('#sheet').classList.contains('on')&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.hp))render()},60000);
+})();
 </script>
 </body>
 </html>
