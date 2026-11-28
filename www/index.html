@@ -159,9 +159,9 @@ async function replanificar(){
     Object.keys(gr).forEach(function(gk){var g=gr[gk],m=mins(g.hora);
      for(var n=0;n<5;n++){var at=new Date(base.getTime());at.setHours(0,m+n*5,0,0);
       if(at.getTime()<=now+3000)continue;
-      out.push({id:hid(p.id+gk+key+n),title:'Hora de tu medicación ('+g.hora+')',body:(S.perfiles.length>1?p.nombre+': ':'')+g.nom.join(', ')+(n?' · Aviso '+(n+1)+' de 5':''),channelId:'avisos',schedule:{at:at,allowWhileIdle:true},extra:{perfil:p.id,past:g.past,hora:g.hora,n:n+1}})}})})}
+      out.push({id:hid(p.id+gk+key+n),title:'Hora de tu medicación ('+g.hora+')',body:(S.perfiles.length>1?p.nombre+': ':'')+g.nom.join(', ')+(n?' · Aviso '+(n+1)+' de 5':''),schedule:{at:at,allowWhileIdle:true},extra:{perfil:p.id,past:g.past,hora:g.hora,n:n+1}})}})})}
   var fin=new Date();fin.setHours(12,0,0,0);fin.setDate(fin.getDate()+6);
-  out.push({id:1,title:'Abre Pastillero virtual',body:'Ábrelo para mantener activos los avisos.',channelId:'avisos',schedule:{at:fin,allowWhileIdle:true}});
+  out.push({id:1,title:'Abre Pastillero virtual',body:'Ábrelo para mantener activos los avisos.',schedule:{at:fin,allowWhileIdle:true}});
   for(var i=0;i<out.length;i+=40)await LN.schedule({notifications:out.slice(i,i+40)});
  }catch(e){}}
 function abrirAviso(x){hojaAviso(x,true)}
@@ -341,7 +341,7 @@ var A={
  cperm:function(){if(LN&&LN.requestPermissions)LN.requestPermissions().then(estadosAvisos).catch(function(){});else err('Solo funciona en el móvil.')},
  cexacta:function(){if(LN&&LN.changeExactNotificationSetting)LN.changeExactNotificationSetting().then(estadosAvisos).catch(function(){});else err('Solo funciona en el móvil.')},
  cprobar:function(){if(!LN){return err('Solo funciona en el móvil.')}
-  LN.schedule({notifications:[{id:7,title:'Prueba de aviso',body:'Si oyes esto, los avisos funcionan.',channelId:'avisos',schedule:{at:new Date(Date.now()+60000),allowWhileIdle:true}}]}).then(function(){err('Listo. Bloquea el móvil: en 1 minuto debe sonar.')}).catch(function(e){err('No se ha podido programar: '+e)})},
+  LN.schedule({notifications:[{id:7,title:'Prueba de aviso',body:'Si oyes esto, los avisos funcionan.',schedule:{at:new Date(Date.now()+60000),allowWhileIdle:true}}]}).then(function(){err('Listo. Bloquea el móvil: en 1 minuto debe sonar.')}).catch(function(e){err('No se ha podido programar: '+e)})},
  cmarcar:function(){S.guia=true;save();cerrar();render()},
  cerrar:function(){cerrar()}
 };
@@ -354,8 +354,7 @@ document.addEventListener('input',function(e){var t=e.target;if(!w||!t)return;
  if(t.dataset&&t.dataset.wh)w.horas[t.dataset.wh]=t.value});
 document.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.hp&&t.value){perf().horas[t.dataset.hp]=t.value;save();render()}});
 load();
-if(LN){try{if(LN.createChannel)LN.createChannel({id:'avisos',name:'Avisos de medicación',description:'Recordatorios de las tomas',importance:5,visibility:1,vibration:true,lights:true});
- if(LN.addListener)LN.addListener('localNotificationActionPerformed',function(ev){var x=ev&&ev.notification&&ev.notification.extra;if(x&&x.perfil)abrirAviso(x)})}catch(e){}}
+if(LN){try{if(LN.addListener)LN.addListener('localNotificationActionPerformed',function(ev){var x=ev&&ev.notification&&ev.notification.extra;if(x&&x.perfil)abrirAviso(x)})}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){replanificar();if(w&&w.ck)estadosAvisos();else if(!$('#sheet').classList.contains('on'))render()}});
 replanificar();
 if(S.perfiles.length===1){S.actual=S.perfiles[0].id;v.p='app'}
