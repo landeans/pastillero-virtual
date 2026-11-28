@@ -14,12 +14,15 @@ button{display:block;width:100%;min-height:64px;font-size:22px;margin:16px 0}
 <h1>Prueba de alarma</h1>
 <button id="b1">1. Dar permisos</button>
 <button id="b2">2. Probar alarma en 1 minuto</button>
+<button id="b3">3. Prueba de la noche</button>
+<button id="b4">4. Ver avisos pendientes</button>
 <p id="m">Pulsa el botón 1.</p>
 <script>
 const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
 function say(t){document.getElementById('m').textContent=t}
+function hora(d){return d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
 document.getElementById('b1').onclick = async () => {
-  try { const r = await LN.requestPermissions(); say('Permiso de avisos: ' + r.display); }
+  try { const r = await LN.requestPermissions(); say('Permiso de avisos: ' + (r.display==='granted' ? 'concedido' : r.display)); }
   catch(e) { say('Error: ' + e); }
 };
 document.getElementById('b2').onclick = async () => {
@@ -28,6 +31,23 @@ document.getElementById('b2').onclick = async () => {
     await LN.schedule({notifications:[{id:1,title:'Prueba de alarma',body:'Si ves esto, la alarma funciona',schedule:{at:at,allowWhileIdle:true}}]});
     say('Alarma programada. Bloquea el móvil y espera 1 minuto.');
   } catch(e) { say('Error: ' + e); }
+};
+document.getElementById('b3').onclick = async () => {
+  try {
+    const pruebas = [[15,'15 minutos'],[60,'1 hora'],[180,'3 horas'],[360,'6 horas'],[480,'8 horas']];
+    const lineas = [];
+    const notis = pruebas.map((p,i) => {
+      const at = new Date(Date.now() + p[0]*60000);
+      lineas.push(hora(at) + ' (' + p[1] + ')');
+      return {id:20+i,title:'Prueba de la noche',body:'Aviso a las ' + hora(at) + ', a los ' + p[1],schedule:{at:at,allowWhileIdle:true}};
+    });
+    await LN.schedule({notifications:notis});
+    say('Programados: ' + lineas.join(' · ') + '. Bloquea el móvil y no lo toques.');
+  } catch(e) { say('Error: ' + e); }
+};
+document.getElementById('b4').onclick = async () => {
+  try { const p = await LN.getPending(); say('Avisos pendientes: ' + p.notifications.length); }
+  catch(e) { say('Error: ' + e); }
 };
 </script>
 </body>
