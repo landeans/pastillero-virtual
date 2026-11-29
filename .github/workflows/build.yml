@@ -33,7 +33,9 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+      - name: Poner la versión en el nombre del archivo
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk pastillero-1.${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: pastillero-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: pastillero-apk-${{ github.run_number }}
+          path: pastillero-1.${{ github.run_number }}.apk
