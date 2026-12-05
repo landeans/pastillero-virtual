@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pastillero virtual</title>
+<style>
+:root{--bg:#CBD3E0;--tx:#111A17;--mu:#3D4A5C;--ln:#98A5B8;--vd:#1E7B46;--na:#B85400;--ro:#B3261E;--gr:#5F6862}
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--bg);background-image:radial-gradient(rgba(35,55,95,.13) 1.3px,transparent 1.4px);background-size:20px 20px;color:var(--tx);font:20px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(env(safe-area-inset-top),30px) 0 0}
+#app{padding:14px 14px 190px;max-width:640px;margin:0 auto}
+h1{font-size:30px;line-height:1.15;margin:6px 0 4px}
+h2{font-size:25px;line-height:1.2;margin:0 0 12px}
+p{margin:6px 0}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:52px;min-width:52px;padding:10px 16px;border-radius:12px;border:2px solid var(--tx);background:#fff;cursor:pointer;box-shadow:0 2px 0 rgba(16,24,38,.4),0 5px 9px rgba(16,24,38,.18)}
+button:active{transform:translateY(2px);box-shadow:none}
+h1,h2,.gran,.cuenta{text-shadow:0 1px 0 rgba(255,255,255,.6)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid #1F5FA8;outline-offset:2px}
+.pri{background:var(--vd);border-color:var(--vd);color:#fff;font-weight:700}
+.sec{border-color:var(--ln);background:#fff;font-size:18px}
+.mu{color:var(--mu);font-size:18px}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.gran{font-size:44px;font-weight:800;line-height:1.1;margin:4px 0 0}
+.cuenta{font-size:26px;font-weight:700;margin:2px 0 14px}
+.card{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--ln);border-radius:16px;padding:12px;margin:12px 0;box-shadow:0 3px 8px rgba(16,24,38,.2)}
+.card .ent{flex:1;display:flex;align-items:center;gap:14px;text-align:left;border:0;background:none;padding:4px;min-height:64px}
+.av{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;font-weight:800;flex:none}
+.pend{font-size:18px;font-weight:700}
+.pend.ok{color:var(--vd)}.pend.no{color:var(--na)}
+.pas{border-radius:16px;margin:12px 0;overflow:hidden;border:3px solid var(--c);background:#fff;box-shadow:0 3px 9px rgba(16,24,38,.22)}
+.pas>.cp{width:100%;display:flex;align-items:center;gap:12px;border:0;border-radius:0;background:var(--c);color:var(--t);min-height:64px;text-align:left;font-weight:700}
+.cp .nm{flex:1;font-size:24px}.cp .hr{font-size:22px}.cp .nn{font-size:18px}.cp svg{flex:none}
+.cu{padding:8px 12px 14px}
+.fila{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--ln)}
+.fila:last-of-type{border-bottom:0}
+.fila .pi{width:52px;height:52px}
+.inf{min-width:0;overflow-wrap:anywhere}
+.inf b{display:block;font-size:22px}
+.inf span{color:var(--mu);font-size:18px}
+.acc{grid-column:1/3;display:flex;gap:8px}
+.est{grid-column:1/3;width:100%;min-height:60px;font-weight:700;font-size:19px;border-width:3px}
+.est.no{border-color:var(--gr);color:var(--gr)}
+.est.toca{border-color:var(--na);background:#FFF1E0;color:var(--na)}
+.est.ok{border-color:var(--vd);background:var(--vd);color:#fff}
+.est.tarde{border-color:var(--ro);background:#FDECEA;color:var(--ro)}
+.hp{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+input[type=text],input[type=time],input[type=number],textarea{width:100%;min-height:52px;padding:10px 12px;border:2px solid var(--tx);border-radius:12px;background:#fff}
+input[type=time]{width:auto}
+input[type=number]{width:140px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.opc{font-weight:400;color:var(--mu)}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+.op{min-width:72px}
+.op.sel{background:var(--tx);color:#fff}
+.of{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:96px;padding:8px 10px}
+.of svg{width:52px;height:52px}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--tx);display:block}
+.col{width:56px;height:56px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--ln);color:#fff;font-size:28px;padding:0}
+.col.sel{box-shadow:0 0 0 4px var(--tx)}
+.col.sel::after{content:"✓"}
+#sheet{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:calc(14px + max(env(safe-area-inset-top),30px)) 14px 40px;display:none;z-index:20}
+#sheet.on{display:block}
+#sheet .in{max-width:640px;margin:0 auto}
+.fila2{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.fila2 button{flex:1}
+.err{color:var(--ro);font-weight:700;min-height:26px;margin-top:10px}
+.peligro{border-color:var(--ro);color:var(--ro)}
+.res{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}
+.res .t{color:var(--mu);font-size:17px}
+#pie{position:fixed;left:0;right:0;bottom:0;background:#AEB9CC;border-top:2px solid #6F7E97;box-shadow:0 -3px 10px rgba(16,24,38,.2);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+#pie .ley{font-size:16px;text-align:center;color:var(--mu);padding:6px 10px 0}
+#tabs{display:none;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px}
+#tabs button{min-width:0;white-space:nowrap;min-height:56px;padding:6px 2px;font-size:clamp(13px,3.9vw,17px);font-weight:700;border-color:var(--ln)}
+#tabs button.on{background:var(--vd);border-color:var(--vd);color:#fff}
+
+.avi{color:#fff;text-align:center;padding-bottom:30px}
+.avi h2{font-size:30px;margin:8px 0}
+.avi .camp{display:flex;justify-content:center;margin-top:10px}
+.avi .blanco{background:#fff;color:var(--tx);border-radius:16px;padding:4px 12px;text-align:left;margin:14px 0}
+.avi .blanco .inf span{color:var(--mu)}
+.avi .big{width:100%;min-height:68px;font-size:24px;margin-top:10px}
+.avi .claro{background:#fff;color:var(--tx);border-color:#fff}
+@media (prefers-reduced-motion:no-preference){.avi .camp svg{animation:vib 1.2s infinite;transform-origin:50% 10%}}
+@keyframes vib{0%,55%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-14deg)}30%{transform:rotate(10deg)}40%{transform:rotate(-10deg)}}
+.paso{padding:10px 0;border-bottom:1px solid var(--ln)}
+.paso ol{margin:6px 0 6px 22px;padding:0}
+.paso li{margin:4px 0}
+.pic{position:relative;display:block;width:52px;height:52px;flex:none}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:10px;background:#fff;border:2px solid var(--ln)}
+.bar{height:14px;background:#D5DDD6;border-radius:7px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%}
+.ba{color:var(--na);font-weight:700;font-size:18px}
+.atr{margin-bottom:10px}
+.cita{border:3px solid var(--ln);border-radius:16px;background:#fff;padding:12px;margin:12px 0}
+.cita.ro{border-color:var(--ro);background:#FDECEA}
+.cita.na{border-color:var(--na);background:#FFF1E0}
+.cita .cb{display:flex;align-items:center;gap:12px}
+.cita .tg{font-weight:800;font-size:18px;margin:6px 0}
+.cita.ro .tg{color:var(--ro)}.cita.na .tg{color:var(--na)}.cita.ne .tg{color:var(--gr)}
+.cita .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cita .bt button{flex:1;min-width:96px}
+#undo{position:fixed;left:10px;right:10px;bottom:calc(118px + env(safe-area-inset-bottom));background:#18221D;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:none;align-items:center;justify-content:space-between;gap:12px;z-index:15}
+#undo button{background:#fff;border-color:#fff}
+.inf2 h3{font-size:21px;margin:16px 0 4px}
+.inf2 .ln{padding:8px 0;border-bottom:1px solid var(--ln)}
+.ayuda{display:flex;gap:8px;margin-top:24px;flex-wrap:wrap}
+.ayuda button{flex:1;min-width:150px;font-size:17px}
+#sheet2{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:calc(14px + max(env(safe-area-inset-top),30px)) 14px 40px;display:none;z-index:30}
+#sheet2.on{display:block}
+#sheet2 .in{max-width:640px;margin:0 auto}
+.gu p{font-size:21px}
+.gu ol{margin:8px 0 8px 22px;padding:0}.gu li{margin:8px 0;font-size:20px}
+body.grande #app,body.grande #sin,body.grande #sin2{zoom:1.15}
+body.grande #pie{zoom:1.04}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(125px + env(safe-area-inset-bottom));background:#1E7B46;color:#fff;border-radius:14px;padding:12px 16px;font-weight:700;display:none;z-index:40;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="fcopia" accept=".json,application/json,text/plain" style="display:none">
+<div id="sheet"><div class="in" id="sin"></div></div>
+<div id="sheet2"><div class="in" id="sin2"></div></div>
+<div id="toast"></div>
+<div id="undo"></div>
+<div id="pie"><div class="ley" id="ley">Solo es un recordatorio. No receta ni da instrucciones.</div>
+<nav id="tabs" aria-label="Menú principal">
+<button data-a="tab" data-t="hoy">Hoy</button><button data-a="tab" data-t="med">Medicinas</button><button data-a="tab" data-t="cit">Citas</button><button data-a="tab" data-t="aj">Ajustes</button>
+</nav></div>
+<script>
+(function(){
+var K='pv2',S,v={p:'perfiles',tab:'hoy',ab:null},w=null,tmP=null,tmU=null;
+var CAP=(window.Capacitor&&window.Capacitor.Plugins)||{},LN=CAP.LocalNotifications,PR=CAP.Preferences,AP=CAP.App,FS=CAP.Filesystem,SH=CAP.Share,DV=CAP.Device,CIMA='https://cima-pastillero.landeans75.workers.dev/';
+var AN=CAP.AlarmaNativa,NAT=false,NEST=null;try{if(!AN&&window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable('AlarmaNativa'))AN=window.Capacitor.registerPlugin('AlarmaNativa')}catch(e){}
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var COLS=['#1E7B46','#2C3E7A','#B02A63','#8A4B0F','#0B7285','#5F3DC4'];
+var SV='<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">';
+var PAST=[
+{id:'m',nom:'Mañana',c:'#F2C230',t:'#2B2200',i:SV+'<path d="M4 23h24M8 23a8 8 0 0 1 16 0M16 7v4M5 12l3 3M27 12l-3 3"/></svg>'},
+{id:'t',nom:'Mediodía',c:'#B02A63',t:'#FFFFFF',i:SV+'<circle cx="16" cy="16" r="5.5" fill="currentColor"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M7 25l3-3M22 10l3-3"/></svg>'},
+{id:'n',nom:'Noche',c:'#2C3E7A',t:'#FFFFFF',i:SV+'<path d="M23 21A10 10 0 0 1 12 6a10 10 0 1 0 11 15z" fill="currentColor"/></svg>'}];
+var DOSIS=[[1,'¼'],[2,'½'],[4,'1'],[6,'1½'],[8,'2']];
+var FORMAS=[['redonda','Redonda'],['ovalada','Ovalada'],['alargada','Alargada'],['capsula','Cápsula']];
+var COLORES=[['blanco','Blanca','#FFFFFF'],['amarillo','Amarilla','#F2C230'],['naranja','Naranja','#F08A24'],['rosa','Rosa','#F29BB8'],['rojo','Roja','#D64545'],['azul','Azul','#4A90D9'],['verde','Verde','#4CAF6A'],['marron','Marrón','#8B5A2B']];
+var TAMS=[['p','Pequeña'],['m','Mediana'],['g','Grande']];
+var DIAS=[['L',1],['M',2],['X',3],['J',4],['V',5],['S',6],['D',0]];
+var LEY='Solo es un recordatorio. No receta ni da instrucciones. Esta app no indica qué medicinas tomar, ni cuánto, ni cuándo: eso lo decide tu médico o tu farmacéutico. Tus datos se guardan solo en este móvil.';
+function load(){try{S=JSON.parse(localStorage.getItem(K))}catch(e){}if(!S||!S.perfiles)S={perfiles:[],actual:null}}
+function save(){S.ts=Date.now();var j=JSON.stringify(S);try{localStorage.setItem(K,j)}catch(e){}try{if(PR&&PR.set)PR.set({key:K,value:j})}catch(e){}clearTimeout(tmP);tmP=setTimeout(replanificar,600)}
+function cargarPref(){if(!PR||!PR.get)return Promise.resolve();
+ return PR.get({key:K}).then(function(r){var o=null;try{o=r&&r.value?JSON.parse(r.value):null}catch(e){}
+  if(o&&o.perfiles&&((!S.perfiles.length&&o.perfiles.length)||(o.ts||0)>(S.ts||0))){S=o;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(S.perfiles.length===1&&!S.perfiles[0].pin&&v.p==='perfiles'){S.actual=S.perfiles[0].id;v.p='app'}render();replanificar()}
+  else if(S.perfiles.length){PR.set({key:K,value:JSON.stringify(S)})}}).catch(function(){})}
+function id(){return Math.random().toString(36).slice(2,10)}
+function perf(i){return S.perfiles.filter(function(p){return p.id===(i||S.actual)})[0]}
+function pills(p){return p.pastillas.filter(function(x){return!x.terminada})}
+function pill(i){return pills(perf()).filter(function(x){return x.id===i})[0]}
+function hoy(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function regHoy(p){var k=hoy();p.reg[k]=p.reg[k]||{};return p.reg[k]}
+function mins(h){var a=(h||'0:0').split(':');return(+a[0])*60+(+a[1])}
+function ahora(){var d=new Date();return d.getHours()*60+d.getMinutes()}
+function horaT(p,t){return t.hora||p.horas[t.past]}
+function dosTxt(q){var d=DOSIS.filter(function(z){return z[0]==q})[0]||DOSIS[2];return d[1]+(q<=4?' pastilla':' pastillas')}
+function colorDe(c){var r=COLORES.filter(function(z){return z[0]===c})[0];return r?r[2]:null}
+function nPast(q){return PAST.filter(function(z){return z.id===q})[0]}
+function filas(p){var d=new Date().getDay(),r=[];
+ pills(p).forEach(function(x){if(x.si)return;if(x.dias&&x.dias.indexOf(d)<0)return;
+  x.horario.forEach(function(t){r.push({x:x,t:t,k:x.id+'|'+t.past})})});return r}
+function tomada(p,k){return!!regHoy(p)[k]}
+function estado(p,f){if(tomada(p,f.k))return'ok';var h=mins(horaT(p,f.t)),n=ahora();if(n<h)return'no';return n<=h+120?'toca':'tarde'}
+function pendientes(p){return filas(p).filter(function(f){return!tomada(p,f.k)}).length}
+var SIM={no:'Ya lo he tomado',toca:'Ya lo he tomado',ok:'✓ Tomada',tarde:'Ya lo he tomado'};
+
+function ico(ap,px){ap=ap||{};var has=ap.forma||ap.color||ap.tam,col=colorDe(ap.color)||'#E3E7E3',s={p:.62,m:.82,g:1}[ap.tam]||.82,f=ap.forma||'capsula',ra=ap.ranura==='si';
+ var st='stroke="#18221D" stroke-width="2.5"'+(has?'':' stroke-dasharray="4 3"'),h='',L='';
+ if(f==='redonda'){var r=20*s;h='<circle cx="24" cy="24" r="'+r+'" fill="'+col+'" '+st+'/>';if(ra)L='<path d="M'+(24-r)+' 24h'+(2*r)+'" '+st+'/>'}
+ else if(f==='ovalada'){var rx=22*s,ry=14*s;h='<ellipse cx="24" cy="24" rx="'+rx+'" ry="'+ry+'" fill="'+col+'" '+st+'/>';if(ra)L='<path d="M24 '+(24-ry)+'v'+(2*ry)+'" '+st+'/>'}
+ else{var W=42*s,H=(f==='capsula'?16:15)*s,rr=f==='capsula'?H/2:4;h='<rect x="'+(24-W/2)+'" y="'+(24-H/2)+'" width="'+W+'" height="'+H+'" rx="'+rr+'" fill="'+col+'" '+st+'/>';if(ra||f==='capsula')L='<path d="M24 '+(24-H/2)+'v'+H+'" '+st+'/>'}
+ return'<svg class="pi" viewBox="0 0 48 48" width="'+(px||52)+'" height="'+(px||52)+'" aria-hidden="true">'+h+L+'</svg>'}
+
+
+/* ---------- premios, tonos, marcas, pedir ayuda ---------- */
+function nomCorto(n){n=String(n||'');var m=n.search(/\s(COMPRIMIDOS?|C[ÁA]PSULAS?|GRANULADO|SOLUCI[ÓO]N|SUSPENSI[ÓO]N|SOBRES?|INYECTABLE|EFG|RECUBIERT\w*|POLVO|JARABE|GOTAS|PARCHES?|SPRAY|CREMA|GEL|COLIRIO|PASTILLAS?|CAPS|TABLETAS?)\b/i);var c=m>3?n.slice(0,m):n;return c.trim()||n}
+function fechaGrande(d){var t=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return t.charAt(0).toUpperCase()+t.slice(1)}
+function toast(t){var e=$('#toast');if(!e)return;e.textContent=t;e.style.display='block';clearTimeout(v.tt);v.tt=setTimeout(function(){e.style.display='none'},4500)}
+var PREMIOS=[[7,'El vasito de las medicinas','Una semana con todas las tomas marcadas.','vaso'],[30,'El jarabe que sabe bien','Un mes con todas las tomas marcadas.','jarabe'],[90,'La medalla del farmacéutico','Tres meses con todas las tomas marcadas.','medalla'],[180,'La copa de Esculapio','Seis meses con todas las tomas marcadas.','copa']];
+function pIcono(k,px){var st='stroke="#18221D" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"',c;
+ if(k==='vaso')c='<path d="M12 12h24l-3 28H15z" fill="#E8F4FF" '+st+'/><path d="M16 22h8M16 28h8M16 34h8" '+st+' fill="none"/>';
+ else if(k==='jarabe')c='<rect x="18" y="5" width="12" height="7" rx="2" fill="#B02A63" '+st+'/><path d="M19 12h10v6l6 6v16a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3V24l6-6z" fill="#F29BB8" '+st+'/><path d="M17 30h14" '+st+' fill="none"/>';
+ else if(k==='medalla')c='<path d="M16 4l8 16 8-16" fill="#2C3E7A" '+st+'/><circle cx="24" cy="30" r="12" fill="#F2C230" '+st+'/><path d="M24 24v12M18 30h12" stroke="#1E7B46" stroke-width="4" stroke-linecap="round"/>';
+ else c='<path d="M12 8h24v8a12 12 0 0 1-24 0z" fill="#F2C230" '+st+'/><path d="M12 11H6v3a6 6 0 0 0 6 6M36 11h6v3a6 6 0 0 1-6 6" fill="none" '+st+'/><path d="M24 28v8M16 42h16M18 36h12" '+st+' fill="none"/>';
+ return'<svg viewBox="0 0 48 48" width="'+(px||56)+'" height="'+(px||56)+'" aria-hidden="true">'+c+'</svg>'}
+function diasCompletos(p){var h0=hoy0(),ini=null,ps=pills(p).filter(function(x){return!x.si&&x.horario&&x.horario.length});
+ ps.forEach(function(x){var a=altaDe(p,x);a.setHours(0,0,0,0);if(!ini||a<ini)ini=a});if(!ini)return 0;
+ var c=0;for(var d=new Date(ini);d<=h0;d.setDate(d.getDate()+1)){var r=p.reg[fk(d)]||{},esp=0,mar=0;
+  ps.forEach(function(x){if(d<altaDe(p,x))return;if(x.dias&&x.dias.indexOf(d.getDay())<0)return;x.horario.forEach(function(t){esp++;if(r[x.id+'|'+t.past])mar++})});
+  if(esp>0&&mar===esp)c++}return c}
+function dcAntes(p){return S.premios===false?0:diasCompletos(p)}
+function celebra(p,antes){if(S.premios===false)return;var n=diasCompletos(p);if(n<=antes)return;
+ var pr=PREMIOS.filter(function(z){return z[0]===n})[0];
+ if(pr)ov('<div class="gu" style="text-align:center">'+pIcono(pr[3],96)+'<h2>¡Premio conseguido!</h2><p><b>'+pr[1]+'</b></p><p>'+n+' días con todas las tomas marcadas. ¡Bien hecho!</p></div><div class="fila2"><button class="pri" data-a="ovcerrar">Gracias</button></div>');
+ else toast('¡Día completo! Llevas '+n+(n===1?' día':' días')+' con todas las tomas marcadas.')}
+function premioCard(p){if(S.premios===false)return'';var n=diasCompletos(p),sig=PREMIOS.filter(function(z){return n<z[0]})[0];
+ return'<div class="card" style="flex-wrap:wrap"><div style="flex:1;min-width:170px"><b>Días completos: '+n+'</b><br><span class="mu">'+(sig?'Te faltan '+(sig[0]-n)+(sig[0]-n===1?' día':' días')+' para: '+sig[1]:'¡Tienes todos los premios!')+'</span>'+(sig?'<div class="bar"><i style="width:'+Math.round(n/sig[0]*100)+'%;background:var(--vd)"></i></div>':'')+'</div><button class="sec" data-a="premios">Mis premios</button></div>'}
+function hojaPremios(){var p=perf(),n=diasCompletos(p);
+ ov('<div class="gu"><h2>Mis premios</h2><p>Llevas <b>'+n+'</b> '+(n===1?'día completo':'días completos')+'. Cada día en que marcas todas tus tomas suma uno, y nunca se pierden.</p></div>'+PREMIOS.map(function(z){var ok=n>=z[0];return'<div class="card" style="opacity:'+(ok?1:.6)+'">'+pIcono(z[3],56)+'<div style="flex:1"><b>'+z[1]+'</b><br><span class="mu">'+(ok?'✓ Conseguido':'Te faltan '+(z[0]-n)+(z[0]-n===1?' día':' días'))+' · '+z[2]+'</span></div></div>'}).join('')+'<div class="fila2"><button class="pri" data-a="ovcerrar">Cerrar</button></div>')}
+var TONOS=[['sistema','Predeterminado del móvil','Recomendado: es el que ya sabemos que suena.'],['t1','Campana',''],['t2','Gotas',''],['t3','Melodía',''],['t4','Alarma suave','']];
+function tonoNom(){var t=S.tono||'sistema';return TONOS.filter(function(z){return z[0]===t})[0][1]}
+function canalDe(n){var t=S.tono||'sistema';return t==='sistema'?null:t+'_'+Math.min(n+1,5)}
+function conCanal(o,n){var c=canalDe(n);if(c)o.channelId=c;return o}
+function crearCanales(){if(!LN||!LN.createChannel)return Promise.resolve();var ps=[];
+ [1,2,3,4].forEach(function(ti){for(var n=1;n<=5;n++){try{ps.push(LN.createChannel({id:'t'+ti+'_'+n,name:TONOS[ti][1]+' (aviso '+n+')',description:'Tono '+TONOS[ti][1],importance:4,visibility:1,vibration:true,sound:'tono'+ti+'_'+n+'.wav'}).catch(function(){}))}catch(e){}}});
+ return Promise.all(ps).catch(function(){})}
+function hojaTono(){ov('<div class="gu"><h2>Tono de los avisos</h2><p>Elige cómo suena el aviso. Con los tonos nuevos, cada repetición suena un poco más fuerte.</p></div>'+TONOS.map(function(t,i){var sel=(S.tono||'sistema')===t[0];return'<div class="card" style="flex-wrap:wrap"><div style="flex:1;min-width:150px"><b>'+t[1]+(sel?' ✓':'')+'</b>'+(t[2]?'<br><span class="mu">'+t[2]+'</span>':'')+'</div>'+(i?'<button class="sec" data-a="tonoesc" data-t="'+t[0]+'">Escuchar</button>':'')+'<button class="pri" data-a="tonoelige" data-t="'+t[0]+'">Elegir</button></div>'}).join('')+'<div class="gu"><p class="mu">Después de elegir, pulsa "Probar el aviso" y bloquea el móvil. Si no suena, vuelve a "Predeterminado del móvil". Si silencias esta app desde los ajustes del móvil, tampoco sonará.</p></div><div class="err" id="err2"></div><div class="fila2"><button class="pri" data-a="tonoprueba">Probar el aviso (10 segundos)</button><button data-a="ovcerrar">Cerrar</button></div>')}
+var MARCAS={
+ xiaomi:['Xiaomi, Redmi o POCO',['Abre <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Gestionar aplicaciones</b> y busca <b>Pastillero virtual</b>.','Entra en <b>Ahorro de batería</b> (o Energía) y elige <b>Sin restricciones</b>.','Activa <b>Inicio automático</b>.','Entra en <b>Otros permisos</b> y activa dos cosas: <b>Mostrar en pantalla de bloqueo</b> y <b>Mostrar ventanas emergentes mientras se ejecuta en segundo plano</b>. Sin la segunda, la pantalla naranja no se enciende sola.','Deja <b>desactivada</b> la opción <b>Pausar actividad de la aplicación si no se utiliza</b>.','Abre la lista de aplicaciones recientes, mantén pulsada la tarjeta de Pastillero virtual y pulsa el <b>candado</b> para bloquearla.']],
+ samsung:['Samsung',['Abre <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Pastillero virtual</b>, <b>Batería</b> y elige <b>Sin restricciones</b>.','Ve a <b>Ajustes</b>, <b>Batería</b> (o Cuidado del dispositivo), <b>Límites de uso en segundo plano</b> y entra en <b>Apps que nunca se suspenden</b>. Añade Pastillero virtual con el signo +.','En esa misma pantalla, desactiva <b>Poner en suspensión las apps que no se usan</b>, si aparece.','En <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Pastillero virtual</b>, <b>Permisos</b>, <b>Alarmas y recordatorios</b>: elige <b>Permitir</b>, si aparece.']],
+ huawei:['Huawei u Honor',['Abre <b>Ajustes</b>, <b>Batería</b>, <b>Inicio de aplicaciones</b>.','Busca <b>Pastillero virtual</b> y desactiva su interruptor de gestión automática.','En la ventana que sale, activa los tres interruptores: <b>Inicio automático</b>, <b>Inicio secundario</b> y <b>Ejecutar en segundo plano</b>.','En <b>Notificaciones</b>, permite las de Pastillero virtual y que se vean en la pantalla de bloqueo.']],
+ oppo:['OPPO o Realme',['Abre <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Pastillero virtual</b>, <b>Uso de batería</b> y permite la <b>actividad en segundo plano</b> (y el <b>inicio automático</b>, si aparece).','En <b>Ajustes</b>, <b>Batería</b>, quita Pastillero virtual de la optimización (<b>No optimizar</b> o Sin restricciones).','Permite las notificaciones en la pantalla de bloqueo.']],
+ oneplus:['OnePlus',['Abre <b>Ajustes</b>, <b>Batería</b>, <b>Optimización de batería</b>, busca <b>Pastillero virtual</b> y elige <b>No optimizar</b>.','En <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Pastillero virtual</b>, <b>Uso de batería</b>, permite la actividad en segundo plano.','Permite las notificaciones en la pantalla de bloqueo.']],
+ motorola:['Motorola',['Abre <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Pastillero virtual</b>, <b>Uso de batería de la app</b> (puede estar un nivel más adentro) y elige <b>Sin restricciones</b>.','En <b>Permisos</b>, comprueba que <b>Alarmas y recordatorios</b> está permitido, si aparece.','Permite las notificaciones en la pantalla de bloqueo.']],
+ pixel:['Google Pixel',['Abre <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Pastillero virtual</b>, <b>Batería</b> y elige <b>Sin restricciones</b>.','En <b>Permisos</b>, comprueba <b>Alarmas y recordatorios</b>: <b>Permitir</b>, si aparece.','Permite las notificaciones en la pantalla de bloqueo.']],
+ otro:['tu móvil',['Abre <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Pastillero virtual</b>, <b>Batería</b> y elige <b>Sin restricciones</b> (o No optimizar).','Si tu móvil tiene un apartado de <b>inicio automático</b> o <b>actividad en segundo plano</b>, permítelo para esta app.','En <b>Permisos</b>, comprueba <b>Alarmas y recordatorios</b>: <b>Permitir</b>, si aparece, y permite las notificaciones en la pantalla de bloqueo.']]};
+function marcaDe(){if(v.marca)return v.marca;var m=((v.dev&&v.dev.m)||'').toLowerCase(),ua=navigator.userAgent||'';
+ if(/xiaomi|redmi|poco/.test(m)||/Xiaomi|Redmi|POCO|MIUI/i.test(ua))return'xiaomi';
+ if(/samsung/.test(m)||/SM-[A-Z]\d|Samsung/i.test(ua))return'samsung';
+ if(/huawei|honor/.test(m)||/HUAWEI|HONOR/i.test(ua))return'huawei';
+ if(/oppo|realme/.test(m)||/OPPO|CPH\d|RMX\d|realme/i.test(ua))return'oppo';
+ if(/oneplus/.test(m)||/OnePlus/i.test(ua))return'oneplus';
+ if(/motorola/.test(m)||/\bmoto\b/i.test(ua))return'motorola';
+ if(/google/.test(m)||/Pixel/i.test(ua))return'pixel';
+ return'otro'}
+function guiaMarcaHtml(n){var k=marcaDe(),g=MARCAS[k]||MARCAS.otro,mod=(v.dev&&v.dev.model)?' ('+esc(v.dev.model)+')':'';
+ return'<div class="paso"><b>'+(n||3)+'. Ajustes de tu móvil</b><p class="mu">Instrucciones para <b>'+g[0]+'</b>'+mod+'. Los nombres pueden cambiar un poco según la versión.</p><ol>'+g[1].map(function(t){return'<li>'+t+'</li>'}).join('')+'</ol><p class="mu">Estos ajustes no los puede cambiar la app por sí sola: el móvil no lo permite.</p><button class="sec" data-a="otramarca">Mi móvil es de otra marca</button></div>'}
+function hojaMarcas(){ov('<div class="gu"><h2>¿De qué marca es tu móvil?</h2></div>'+Object.keys(MARCAS).map(function(k){return'<button class="sec" style="width:100%;text-align:left;margin:6px 0" data-a="marcaelige" data-k="'+k+'">'+MARCAS[k][0]+(k===marcaDe()?' ✓':'')+'</button>'}).join('')+'<div class="fila2"><button data-a="ovcerrar">Cerrar</button></div>')}
+function pedirAyuda(c){v.ayc=c||'gen';ov('<div class="gu"><h2>Pedir ayuda</h2><p>¿Qué te pasa?</p></div><button class="pri" style="width:100%;margin:6px 0" data-a="ayudaenv" data-m="0">No entiendo esta pantalla</button><button class="pri" style="width:100%;margin:6px 0" data-a="ayudaenv" data-m="1">No sé qué tengo que hacer</button><button class="sec" style="width:100%;margin:6px 0" data-a="ayudaenv" data-m="2">Otro problema</button><div class="fila2"><button data-a="ovcerrar">Cancelar</button></div>')}
+
+/* ---------- ayuda, familiar, guía, PIN, letra grande ---------- */
+var AYUDA={
+ perfiles:['¿Quién eres?','Toca tu nombre para entrar. Cada persona tiene su perfil, con sus medicinas y sus citas. Con "Añadir perfil" creas uno nuevo y con "Editar" cambias el nombre, el color o el PIN.'],
+ hoy:['Hoy','Aquí ves lo que toca tomar hoy, repartido en Mañana, Mediodía y Noche. Toca el botón de cada pastilla para marcarla como tomada. Con "Todas tomadas" marcas las de ese pastillero de una vez.'],
+ med:['Medicinas','Aquí están todas tus medicinas y lo que te queda de cada una. Con "Editar" cambias los horarios o los datos, y con "Ajustar stock" corriges cuántas pastillas tienes.'],
+ cit:['Citas','Aquí apuntas tus citas médicas. Las cercanas salen en naranja y las que ya pasaron sin resolver, en rojo. Marca "Hecho" cuando vayas, "Cambiar fecha" si la mueven o "Anulado" si se cancela.'],
+ aj:['Ajustes','Desde aquí compruebas que los avisos suenan, guardas una copia de seguridad, preparas el informe para el médico y configuras el número de tu familiar. También puedes agrandar la letra.'],
+ medf:['Añadir una medicina','Responde una cosa en cada pantalla. Solo son obligatorios el nombre, cuánto tomas, cuándo y cuántas pastillas tienes. Lo demás es opcional y se puede saltar.'],
+ citf:['Añadir una cita','Elige el tipo, el día y, si quieres, la hora y una nota. Solo el día es obligatorio. La app te avisará con tiempo.'],
+ ck:['Comprobar los avisos','Esta pantalla sirve para asegurarte de que el móvil deja sonar los avisos. Sigue los cuatro puntos y termina con "Probar ahora".'],
+ inf:['Informe para el médico','Es un resumen de tus medicinas y de las tomas que has marcado. Sirve para enseñárselo al médico o enviárselo. Solo refleja lo que has marcado.'],
+ gen:['Ayuda','Pulsa los botones grandes de cada pantalla. Si te pierdes, el botón "← Atrás" te devuelve a la pantalla anterior.']};
+function ctxHoja(){return w&&w.med?'medf':w&&w.cw?'citf':w&&w.ck?'ck':w&&w.inf?'inf':'gen'}
+function ayudaBar(c){return'<div class="ayuda"><button class="sec" data-a="ayuda" data-c="'+c+'">¿Cómo funciona?</button><button class="sec" data-a="familiar" data-c="'+c+'">Pedir ayuda</button></div>'}
+function ov(h){$('#sin2').innerHTML=h;var e=$('#sheet2');e.classList.add('on');e.scrollTop=0}
+function ovCerrar(){$('#sheet2').classList.remove('on');$('#sin2').innerHTML=''}
+function ovAbierto(){return $('#sheet2').classList.contains('on')}
+function err2(t){var e=$('#err2');if(e)e.textContent=t}
+function verAyuda(c){var a=AYUDA[c]||AYUDA.gen;ov('<div class="gu"><h2>'+a[0]+'</h2><p>'+a[1]+'</p></div><div class="fila2"><button class="pri" data-a="ovcerrar">Entendido</button></div>')}
+function numWA(n){n=String(n||'').replace(/[^\d+]/g,'');if(n.charAt(0)==='+')n=n.slice(1);else if(/^[6-9]\d{8}$/.test(n))n='34'+n;return n}
+function abrirWA(num,msg){location.href='https://wa.me/'+num+'?text='+encodeURIComponent(msg)}
+function faltan(p){var l=filas(p).filter(function(f){return!tomada(p,f.k)}).map(function(f){return f.x.nombre});return l.length?' Hoy me falta por marcar: '+l.join(', ')+'.':''}
+function avisarFamiliar(c){var p=perf();if(!p)return;if(p.wa&&p.waOk)pedirAyuda(c);else hojaFamiliar()}
+function hojaFamiliar(){var p=perf();if(!p)return;
+ ov('<div class="gu"><h2>Mi familiar para pedir ayuda</h2><ol><li>Escribe el número de WhatsApp de tu familiar.</li><li>Pulsa "Probar". Se abrirá WhatsApp con un mensaje ya escrito. Envíalo.</li><li>Cuando tu familiar te diga que le ha llegado, pulsa "Ya ha llegado".</li></ol></div><label for="wa-num">Número de WhatsApp</label><input type="tel" id="wa-num" inputmode="tel" value="'+esc(p.wa||'')+'" placeholder="Por ejemplo 612345678"><p class="mu">Si es de España, no hace falta poner el 34.</p>'+(p.wa&&p.waOk?'<p><b>✓ Confirmado. Ya puedes usar "Pedir ayuda".</b></p>':'')+'<div class="err" id="err2"></div><div class="fila2"><button class="pri" data-a="waprobar">Probar</button><button data-a="waok">Ya ha llegado</button></div><div class="fila2"><button data-a="ovcerrar">Cerrar</button></div>')}
+var GUIA=[['Bienvenido','Pastillero virtual te recuerda cuándo tomar tus medicinas y cuándo tienes cita con el médico. '+LEY],
+ ['Tus medicinas','Añade cada medicina una vez, con cuánto tomas y a qué hora. Se reparten en tres pastilleros de colores: Mañana, Mediodía y Noche. Cuando te toque, toca el botón de la pastilla para marcarla como tomada.'],
+ ['Los avisos','A la hora de cada toma suena un aviso. Si no la marcas, se repite cada 5 minutos, hasta 5 veces. Antes de empezar, entra en Ajustes y pulsa "Comprobar los avisos" para que tu móvil los deje sonar.'],
+ ['Ayuda cuando la necesites','En cada pantalla tienes el botón "¿Cómo funciona?" y el botón "Pedir ayuda", que abre WhatsApp con un mensaje listo para tu familiar. Puedes volver a ver esta guía desde Ajustes.']];
+function hojaGuia(i){var g=GUIA[i],u=i===GUIA.length-1;
+ ov('<div class="gu"><p class="mu">Paso '+(i+1)+' de '+GUIA.length+'</p><h2>'+g[0]+'</h2><p>'+esc(g[1])+'</p></div><div class="fila2">'+(i?'<button data-a="guiaatras" data-i="'+i+'">Atrás</button>':'<button data-a="guiafin">Saltar</button>')+'<button class="pri" data-a="'+(u?'guiafin':'guiasig')+'" data-i="'+i+'">'+(u?'Empezar':'Siguiente')+'</button></div>')}
+function aplicaGrande(){document.body.classList.toggle('grande',!!S.grande)}
+function hashPin(pin,salt){var h=5381,t=salt+':'+pin;for(var r=0;r<500;r++)for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i)+r)|0;return String(h)}
+function conPin(pid,fn){var p=perf(pid);if(!p||!p.pin||(v.ok&&v.ok[pid]))return fn();
+ ov('<div class="gu"><h2>Escribe tu PIN</h2><p>Perfil de <b>'+esc(p.nombre)+'</b></p></div><input type="password" id="pin-in" inputmode="numeric" maxlength="4" autocomplete="off" style="width:160px;font-size:28px;letter-spacing:6px"><div class="err" id="err2"></div><div class="fila2"><button class="pri" data-a="pinok" data-id="'+pid+'">Entrar</button><button data-a="pincan">Cancelar</button></div><div class="fila2"><button class="sec" data-a="pinolv" data-id="'+pid+'">Olvidé mi PIN</button></div>');
+ v.pinFn=fn}
+
+/* ---------- citas, deshacer, informe ---------- */
+var TIPOS=[['medico','Médico','<path d="M20 8h8v12h12v8H28v12h-8V28H8v-8h12z" fill="currentColor"/>'],
+['analisis','Análisis','<path d="M24 5C24 5 11 21 11 30a13 13 0 0 0 26 0C37 21 24 5 24 5z" fill="currentColor"/>'],
+['prueba','Prueba','<rect x="7" y="9" width="34" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="24" r="7" fill="currentColor"/>'],
+['hospital','Hospital','<rect x="7" y="7" width="34" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="4"/><path d="M17 14v20M31 14v20M17 24h14" stroke="currentColor" stroke-width="4" fill="none"/>'],
+['otro','Otra cita','<rect x="7" y="10" width="34" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="4"/><path d="M7 19h34M16 5v8M32 5v8" stroke="currentColor" stroke-width="4" fill="none"/>']];
+function repTxt(r){var n=r.n,u=r.u;return n==1?(u==='d'?'Cada día':u==='s'?'Cada semana':'Cada mes'):'Cada '+n+(u==='d'?' días':u==='s'?' semanas':' meses')}
+function tipoObj(t){return TIPOS.filter(function(z){return z[0]===t})[0]||TIPOS[4]}
+function tipoIco(t,px){return'<svg viewBox="0 0 48 48" width="'+(px||44)+'" height="'+(px||44)+'" aria-hidden="true">'+tipoObj(t)[2]+'</svg>'}
+function pad(n){return n<10?'0'+n:''+n}
+function fISO(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function parseISO(f){var a=f.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
+function fk(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function parseK(k){var a=k.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
+function hoy0(){var d=new Date();d.setHours(0,0,0,0);return d}
+function diasHasta(f){return Math.round((parseISO(f)-hoy0())/86400000)}
+function fechaTxt(f){return parseISO(f).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function sumaRep(f,r){var d=parseISO(f);if(r.u==='d')d.setDate(d.getDate()+r.n);else if(r.u==='s')d.setDate(d.getDate()+7*r.n);else d.setMonth(d.getMonth()+r.n);return fISO(d)}
+function conDeshacer(txt,fn){var snap=JSON.stringify(S);fn();save();v.undo={snap:snap,txt:txt};clearTimeout(tmU);tmU=setTimeout(function(){v.undo=null;undoBar()},8000);render();undoBar()}
+function undoBar(){var e=$('#undo');if(!e)return;if(!v.undo){e.style.display='none';e.innerHTML='';return}e.style.display='flex';e.innerHTML='<span>'+esc(v.undo.txt)+'</span><button data-a="deshacer">Deshacer</button>'}
+function vCit(){var p=perf(),C=p.citas||[],L=C.filter(function(c){return c.estado==='pend'}).sort(function(a,b){return a.fecha<b.fecha?-1:1}),R=C.filter(function(c){return c.estado!=='pend'}).sort(function(a,b){return a.fecha<b.fecha?1:-1}).slice(0,8);
+ var h='<button class="sec" data-a="tab" data-t="hoy">← Hoy</button><h1>Citas</h1>';
+ if(!L.length)h+='<p>No hay citas pendientes.</p>';
+ L.forEach(function(c){var d=diasHasta(c.fecha),cl=d<0?'ro':d<=15?'na':'ne',tg=d<0?'! Pendiente: ¿se hizo?':d<=15?'● '+(d===0?'Hoy':d===1?'Mañana':'Faltan '+d+' días'):'○ Faltan '+d+' días';
+  h+='<div class="cita '+cl+'"><div class="cb">'+tipoIco(c.tipo)+'<div><b>'+tipoObj(c.tipo)[1]+'</b><br>'+esc(fechaTxt(c.fecha))+(c.hora?' · '+c.hora:'')+'</div></div>'+(c.nota?'<p class="mu">'+esc(c.nota)+'</p>':'')+(c.rep?'<p class="mu">Se repite: '+repTxt(c.rep).toLowerCase()+'</p>':'')+'<div class="tg">'+tg+'</div>';
+  if(d<=15)h+='<div class="bt"><button class="pri" data-a="checha" data-id="'+c.id+'">Hecho</button><button data-a="cfecha" data-id="'+c.id+'">Cambiar fecha</button><button class="peligro" data-a="canul" data-id="'+c.id+'">Anulado</button></div>';
+  h+='<div class="bt"><button class="sec" data-a="ceditar" data-id="'+c.id+'">Editar</button></div></div>'});
+ h+='<button class="pri" style="width:100%;margin-top:8px" data-a="cnueva">Añadir cita</button>';
+ if(R.length){h+='<h2 style="margin-top:20px">Resueltas</h2>';R.forEach(function(c){h+='<div class="card" style="padding:8px 12px">'+tipoIco(c.tipo,36)+'<div style="flex:1"><b>'+tipoObj(c.tipo)[1]+'</b> · '+esc(parseISO(c.fecha).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}))+'<br><span class="mu">'+(c.estado==='hecha'?'✓ Hecha':'✗ Anulada')+'</span></div></div>'})}
+ return h}
+var PC=['tipo','fecha','hora','nota','rep','res'];
+function nuevaC(c0){var c=c0?JSON.parse(JSON.stringify(c0)):{id:null,tipo:'medico',fecha:'',hora:'',nota:'',rep:null};c.cw=true;c.volver=!!c0;w=c;irC(c0?'res':'tipo',true)}
+function irC(s,top){w.paso=s;hoja(vC(),top)}
+function vC(){var s=w.paso,i=PC.indexOf(s),h=(s==='res'?'':'<p class="mu">Paso '+(i+1)+' de 5</p>');
+ if(s==='tipo')h+='<h2>¿Qué tipo de cita es?</h2><div class="ops">'+TIPOS.map(function(z){return'<button class="of'+(w.tipo===z[0]?' sel':'')+'" data-a="ctipo" data-v="'+z[0]+'">'+tipoIco(z[0],48)+'<span>'+z[1]+'</span></button>'}).join('')+'</div>';
+ if(s==='fecha')h+='<h2>¿Qué día es?</h2><input type="date" id="c-fecha" value="'+w.fecha+'" style="width:auto">';
+ if(s==='hora')h+='<h2>¿A qué hora?</h2><p class="mu">Opcional.</p><input type="time" id="c-hora" value="'+w.hora+'">';
+ if(s==='nota')h+='<h2>¿Quieres anotar algo?</h2><p class="mu">Opcional. Por ejemplo, el médico o el sitio.</p><textarea id="c-nota" rows="3">'+esc(w.nota)+'</textarea>';
+ if(s==='rep')h+='<h2>¿Se repite?</h2><p class="mu">Opcional.</p><button class="op'+(!w.rep?' sel':'')+'" data-a="crep0">No se repite</button><label for="c-repn">Se repite cada</label><div class="ops"><input type="number" id="c-repn" inputmode="numeric" min="1" value="'+(w.rep?w.rep.n:'')+'"><button class="op'+(w.rep&&w.rep.u==='d'?' sel':'')+'" data-a="crepu" data-v="d">días</button><button class="op'+(w.rep&&w.rep.u==='s'?' sel':'')+'" data-a="crepu" data-v="s">semanas</button><button class="op'+(w.rep&&w.rep.u==='m'?' sel':'')+'" data-a="crepu" data-v="m">meses</button></div>';
+ if(s==='res'){var li=function(t,val,p){return'<div class="res"><div><b>'+t+'</b><br>'+val+'</div><button class="sec" data-a="cir" data-s="'+p+'">Cambiar</button></div>'};
+  h+='<h2>Resumen</h2>'+li('Tipo',tipoObj(w.tipo)[1],'tipo')+li('Día',w.fecha?esc(fechaTxt(w.fecha)):'—','fecha')+li('Hora',w.hora||'Sin hora','hora')+li('Nota',esc(w.nota)||'Sin nota','nota')+li('Repetición',w.rep?repTxt(w.rep):'No se repite','rep')}
+ h+='<div class="err" id="err"></div><div class="fila2">';
+ if(s==='res')h+='<button class="pri" data-a="cguardar">Guardar</button><button data-a="cerrar">Cancelar</button>';
+ else{h+='<button data-a="catras">'+(i===0?'Cancelar':'Atrás')+'</button>';h+=(s==='tipo')?'':'<button class="pri" data-a="csig">'+((s==='hora'||s==='nota'||s==='rep')?'Siguiente':'Siguiente')+'</button>'}
+ h+='</div>';
+ if(s==='res'&&w.id)h+='<div class="fila2"><button class="peligro" data-a="canul2">Anular esta cita</button></div>';
+ return h}
+function csig(){var s=w.paso;if(s==='fecha'&&!w.fecha)return err('Elige el día de la cita.');
+ if(s==='rep'){var n=parseInt(($('#c-repn')||{}).value,10);if(w.rep&&(isNaN(n)||n<1))return err('Escribe cada cuántos.');}
+ if(w.volver&&s!=='res')return irC('res',true);irC(PC[Math.min(PC.indexOf(s)+1,PC.length-1)],true)}
+function citaPorId(i){return(perf().citas||[]).filter(function(c){return c.id===i})[0]}
+function altaDe(p,x){if(x.alta)return parseK(x.alta);var f=null;Object.keys(p.reg).forEach(function(k){Object.keys(p.reg[k]).forEach(function(q){if(q.indexOf(x.id+'|')===0){var d=parseK(k);if(!f||d<f)f=d}})});return f||new Date()}
+function ventana(p,x,n){var esp=0,mar=0,h0=hoy0(),a=altaDe(p,x);a.setHours(0,0,0,0);
+ if(!x.si)for(var i=1;i<=n;i++){var d=new Date(h0);d.setDate(d.getDate()-i);if(d<a)continue;if(x.dias&&x.dias.indexOf(d.getDay())<0)continue;
+  x.horario.forEach(function(t){esp++;var r=p.reg[fk(d)];if(r&&r[x.id+'|'+t.past])mar++})}
+ return{esp:esp,mar:mar}}
+function ultimasTomas(p){var L=[];Object.keys(p.reg).forEach(function(k){Object.keys(p.reg[k]).forEach(function(q){var t=p.reg[k][q],a=q.split('|'),x=p.pastillas.filter(function(z){return z.id===a[0]})[0];if(x&&typeof t==='number'&&a[1]!=='n')L.push({t:t,n:x.nombre})})});
+ return L.sort(function(a,b){return b.t-a.t}).slice(0,12)}
+function datosInforme(p){var ps=pills(p);return{nombre:p.nombre,fecha:new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}),
+ meds:ps.map(function(x){var w7=ventana(p,x,7),w30=ventana(p,x,30);
+  return{nombre:x.nombre,pa:x.pa||'',cuando:x.si?'Solo si hace falta ('+dosTxt(x.dosis)+')':x.horario.map(function(t){return nPast(t.past).nom+' '+horaT(p,t)+' · '+dosTxt(t.dosis)}).join('; '),dias:x.dias?DIAS.filter(function(d){return x.dias.indexOf(d[1])>=0}).map(function(d){return d[0]}).join(' '):'Todos los días',para:x.para||'',nota:x.nota||'',w7:w7,w30:w30}}),
+ ult:ultimasTomas(p).map(function(z){var d=new Date(z.t);return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' — '+z.n})}}
+function pcj(o){return o.esp?o.mar+' de '+o.esp+' tomas marcadas ('+Math.round(o.mar/o.esp*100)+'%)':'Sin datos todavía'}
+var AVISO_INF='Esto refleja lo que la persona marcó en la app. No confirma que la medicación se tomara ni es una indicación médica.';
+function textoInforme(d){var t=['INFORME DE MEDICACIÓN','Persona: '+d.nombre,'Fecha: '+d.fecha,'',AVISO_INF,'','MEDICINAS'];
+ d.meds.forEach(function(m){t.push('- '+m.nombre+(m.pa?' ('+m.pa+')':''),'  '+m.cuando,'  Días: '+m.dias);if(m.para)t.push('  Para qué: '+m.para);if(m.nota)t.push('  Nota: '+m.nota);t.push('  Últimos 7 días: '+pcj(m.w7),'  Últimos 30 días: '+pcj(m.w30))});
+ t.push('','ÚLTIMAS TOMAS MARCADAS');d.ult.forEach(function(u){t.push('- '+u)});return t.join('\n')}
+function hojaInforme(){var p=perf(),d=datosInforme(p);w={inf:true};
+ var h='<div class="inf2"><h2>Informe de medicación</h2><p><b>'+esc(d.nombre)+'</b> · '+d.fecha+'</p><p class="mu">'+AVISO_INF+'</p><h3>Medicinas</h3>';
+ if(!d.meds.length)h+='<p>No hay medicinas.</p>';
+ d.meds.forEach(function(m){h+='<div class="ln"><b>'+esc(m.nombre)+'</b>'+(m.pa?' <span class="mu">('+esc(m.pa)+')</span>':'')+'<br>'+esc(m.cuando)+'<br><span class="mu">Días: '+m.dias+'</span>'+(m.para?'<br>Para qué: '+esc(m.para):'')+(m.nota?'<br>Nota: '+esc(m.nota):'')+'<br>7 días: '+pcj(m.w7)+'<br>30 días: '+pcj(m.w30)+'</div>'});
+ h+='<h3>Últimas tomas marcadas</h3>';if(!d.ult.length)h+='<p class="mu">Todavía no hay tomas con hora.</p>';d.ult.forEach(function(u){h+='<div class="ln">'+esc(u)+'</div>'});
+ h+='</div><div class="fila2"><button class="pri" data-a="compinf">Compartir informe</button><button data-a="cerrar">Cerrar</button></div>';hoja(h,true)}
+function compartirInforme(){var t=textoInforme(datosInforme(perf()));
+ if(SH&&SH.share)SH.share({title:'Informe de medicación',text:t,dialogTitle:'Compartir informe'}).catch(function(){});
+ else if(navigator.share)navigator.share({title:'Informe de medicación',text:t}).catch(function(){});else alert(t)}
+function hojaFin(){var ps=pills(perf());w={lista:true};
+ hoja('<h2>¿Qué tratamiento has terminado?</h2>'+(ps.length?ps.map(function(x){return'<button class="sec" style="width:100%;text-align:left;margin:6px 0" data-a="fin1" data-id="'+x.id+'">'+esc(x.nombre)+'</button>'}).join(''):'<p class="mu">No hay medicinas activas.</p>')+'<div class="fila2"><button data-a="cerrar">Cerrar</button></div>',true)}
+function hojaTerm(){var ps=perf().pastillas.filter(function(x){return x.terminada});w={lista:true};
+ hoja('<h2>Tratamientos terminados</h2>'+(ps.length?ps.map(function(x){return'<div class="card"><div style="flex:1"><b>'+esc(nomCorto(x.nombre))+'</b>'+(x.pa?'<br><span class="mu">'+esc(x.pa)+'</span>':'')+'</div><button class="sec" data-a="recu" data-id="'+x.id+'">Recuperar</button></div>'}).join(''):'<p class="mu">Todavía no hay ninguno.</p>')+'<div class="fila2"><button data-a="cerrar">Cerrar</button></div>',true)}
+function irCita(x){conPin(x.perfil,function(){S.actual=x.perfil;v.p='app';v.tab='cit';cerrar();render()})}
+
+/* ---------- foto, stock, CIMA, copia, atrás ---------- */
+function urlOk(u){return typeof u==='string'&&/^https:\/\/cima\.aemps\.es\/[A-Za-z0-9_\/.\-]+$/.test(u)}
+function pic(x){return'<span class="pic"'+(x.foto||x.caja?' data-a="foto" data-id="'+x.id+'"':'')+'>'+ico(x.ap)+(urlOk(x.foto)?'<img src="'+esc(x.foto)+'" alt="">':'')+'</span>'}
+function dosisDia(x){if(x.si||!x.horario||!x.horario.length)return 0;var d=x.horario.reduce(function(a,t){return a+t.dosis},0);return d*(x.dias?x.dias.length/7:1)}
+function diasQueda(x){var d=dosisDia(x);return d?Math.floor((x.stock||0)/d):null}
+function stockTxt(q){q=q||0;var st=Math.floor(q/4),r=q%4,f={1:'¼',2:'½',3:'¾'}[r]||'';var t=r?(st?st+' y '+f:f):String(st);return t+(q===4?' pastilla':' pastillas')}
+function avisoDias(x){var d=diasQueda(x);if(d===null)return'';return d<=0?' · Sin pastillas: toca comprar':d<=7?' · Quedan '+d+(d==1?' día':' días')+': toca comprar':' · Para '+d+' días'}
+function bannerCompra(p){var l=pills(p).filter(function(x){var d=diasQueda(x);return d!==null&&d<=7});if(!l.length)return'';
+ return'<div class="card" style="border-color:var(--na);background:#FFF1E0;flex-wrap:wrap"><div style="flex:1;min-width:180px"><b style="color:var(--na)">Toca comprar</b><br>'+l.map(function(x){var d=diasQueda(x);return esc(nomCorto(x.nombre))+' ('+(d<=0?'sin pastillas':'quedan '+d+(d==1?' día':' días'))+')'}).join('<br>')+'</div><button class="sec" data-a="tab" data-t="med">Ver medicinas</button></div>'}
+function hojaStock(i){var x=pill(i);w={stockId:i};
+ hoja('<h2>Ajustar stock</h2><p><b>'+esc(nomCorto(x.nombre))+'</b></p><label for="f-stock">¿Cuántas pastillas tienes ahora?</label><input type="number" id="f-stock" inputmode="decimal" min="0" step="0.25" value="'+Math.round((x.stock||0)/4*100)/100+'"><p class="mu">Si tienes media pastilla, escribe 0,5.</p><div class="err" id="err"></div><div class="fila2"><button class="pri" data-a="guardastock">Guardar</button><button data-a="cerrar">Cancelar</button></div>',true)}
+function hojaCero(i){var x=pill(i);w={cero:i};
+ hoja('<h2>'+esc(x.nombre)+'</h2><p>Ya no te quedan pastillas. ¿Has terminado el tratamiento o tienes que comprar más?</p><div class="fila2"><button class="peligro" data-a="cerofin">He terminado</button></div><div class="fila2"><button class="pri" data-a="cerocomprar">Tengo que comprar</button></div><div class="fila2"><button data-a="ajustar" data-id="'+i+'">Ajustar stock</button></div>',true)}
+function hojaFoto(i){var x=pill(i);if(!x||(!x.foto&&!x.caja))return;w={foto:true};
+ var big=function(u){return urlOk(u)?'<img src="'+esc(u.replace('/thumbnails/','/'))+'" data-fb="'+esc(u)+'" style="max-width:100%;border-radius:12px;background:#fff;margin:8px 0" alt="">':''};
+ hoja('<h2>'+esc(x.nombre)+'</h2>'+(x.pa?'<p><b>Principio activo:</b> '+esc(x.pa)+'</p>':'')+(x.foto?'<p class="mu">La pastilla</p>'+big(x.foto):'')+(x.caja?'<p class="mu">La caja</p>'+big(x.caja):'')+'<div class="fila2"><button class="pri" data-a="cerrar">Cerrar</button></div>',true)}
+function buscarCima(){var q=(w.nombre||'').trim(),c=$('#cres');if(!c)return;
+ if(q.length<3){c.innerHTML='<p class="mu">Escribe al menos 3 letras.</p>';return}
+ c.innerHTML='<p class="mu">Buscando…</p>';
+ fetch(CIMA+'?nombre='+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(d){
+  v.cres=d.resultados||[];if(!v.cres.length){c.innerHTML='<p class="mu">No he encontrado nada. Escribe el nombre a mano.</p>';return}
+  c.innerHTML=v.cres.map(function(m,i){return'<button class="sec" style="width:100%;text-align:left;margin:4px 0" data-a="celegir" data-i="'+i+'">'+esc(m.nombre)+'</button>'}).join('')
+ }).catch(function(){c.innerHTML='<p class="mu">No se ha podido buscar (¿sin conexión?). Escribe el nombre a mano.</p>'})}
+function elegirCima(i){var m=v.cres&&v.cres[i];if(!m)return;var f=m.fotos||[],un=function(t){return(f.filter(function(z){return z.tipo===t})[0]||{}).url||''};
+ w.nombre=m.nombre;w.nreg=m.nregistro;w.foto=un('formafarmac');w.caja=un('materialas');
+ var e=$('#w-nom');if(e)e.value=w.nombre;var c=$('#cres');if(c)c.innerHTML='<p class="mu">Buscando el principio activo…</p>';
+ fetch(CIMA+'?nregistro='+m.nregistro).then(function(r){return r.json()}).then(function(d){w.pa=(d.principios||[]).join(', ');var p=$('#w-pa');if(p)p.value=w.pa;var c2=$('#cres');if(c2)c2.innerHTML='<p><b>✓ Elegido.</b>'+(w.foto?' Con foto de la pastilla.':'')+'</p>'})
+ .catch(function(){var c2=$('#cres');if(c2)c2.innerHTML='<p class="mu">Elegido, pero no se ha podido leer el principio activo. Puedes escribirlo.</p>'})}
+function sanea(o){var ID=/[^A-Za-z0-9_-]/g,HM=/^\d\d:\d\d$/,PS={m:1,t:1,n:1},DEF={m:'08:00',t:'14:00',n:'21:00'},FE=/^\d{4}-\d\d-\d\d$/;
+ if(!o||!Array.isArray(o.perfiles))return null;
+ o.perfiles=o.perfiles.slice(0,15).map(function(p){p.id=String(p.id||'').replace(ID,'')||id();p.nombre=String(p.nombre||'').slice(0,40);if(!/^#[0-9A-Fa-f]{6}$/.test(p.color))p.color=COLS[0];
+  p.horas=p.horas&&typeof p.horas==='object'?p.horas:{};['m','t','n'].forEach(function(k){if(!HM.test(p.horas[k]))p.horas[k]=DEF[k]});
+  p.reg=p.reg&&typeof p.reg==='object'?p.reg:{};p.wa=/^\d{9,15}$/.test(String(p.wa||''))?String(p.wa):'';p.waOk=!!(p.wa&&p.waOk);if(p.pin)p.pin=String(p.pin).replace(/[^\d-]/g,'');p.pinSalt=String(p.pinSalt||'').replace(ID,'');if(!p.pin)delete p.pinSalt;
+  p.pastillas=(Array.isArray(p.pastillas)?p.pastillas:[]).map(function(x){x.id=String(x.id||'').replace(ID,'')||id();
+   x.horario=(Array.isArray(x.horario)?x.horario:[]).filter(function(t){return t&&PS[t.past]&&typeof t.dosis==='number'}).map(function(t){if(t.hora&&!HM.test(t.hora))t.hora='';return t});
+   x.dosis=+x.dosis||4;x.stock=+x.stock||0;x.max=+x.max||0;x.dias=Array.isArray(x.dias)?x.dias.filter(function(n){return n>=0&&n<=6}):null;
+   if(!urlOk(x.foto))x.foto='';if(!urlOk(x.caja))x.caja='';x.ap=x.ap&&typeof x.ap==='object'?x.ap:{};x.nombre=String(x.nombre||'');return x});
+  p.citas=(Array.isArray(p.citas)?p.citas:[]).filter(function(c){return c&&FE.test(c.fecha)}).map(function(c){c.id=String(c.id||'').replace(ID,'')||id();if(c.hora&&!HM.test(c.hora))c.hora='';
+   if(['pend','hecha','anulada'].indexOf(c.estado)<0)c.estado='pend';c.rep=c.rep&&{d:1,s:1,m:1}[c.rep.u]&&+c.rep.n>0?{n:+c.rep.n,u:c.rep.u}:null;return c});
+  return p});
+ if(!o.perfiles.some(function(p){return p.id===o.actual}))o.actual=o.perfiles[0]?o.perfiles[0].id:null;if(['sistema','t1','t2','t3','t4'].indexOf(o.tono)<0)o.tono='sistema';o.premios=o.premios===false?false:true;o.respaldo=o.respaldo===true;return o}
+function guardarCopia(){var j=JSON.stringify(S),n='pastillero-copia-'+new Date().toISOString().slice(0,10)+'.json';
+ if(FS&&SH){FS.writeFile({path:n,data:j,directory:'CACHE',encoding:'utf8'}).then(function(r){return SH.share({title:'Copia del Pastillero virtual',text:'Copia de seguridad del Pastillero virtual',files:[r.uri],dialogTitle:'Guardar o enviar la copia'})}).catch(function(e){alert('No se ha podido guardar la copia: '+e)})}
+ else{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download=n;a.click()}}
+function atras(){if(ovAbierto()){ovCerrar();return}var sh=$('#sheet').classList.contains('on');
+ if(sh){if(w&&w.med&&w.paso!=='nombre'&&w.paso!=='resumen'){A.watras();return}if(w&&w.cw&&w.paso!=='tipo'&&w.paso!=='res'){A.catras();return}cerrar();return}
+ if(v.p==='app'){if(v.tab!=='hoy'){v.tab='hoy';render();return}if(S.perfiles.length>1){v.p='perfiles';render();return}}
+ if(AP&&AP.minimizeApp)AP.minimizeApp()}
+
+/* ---------- avisos del sistema ---------- */
+var BELL='<svg viewBox="0 0 48 48" width="84" height="84" fill="#fff" aria-hidden="true"><path d="M24 4a3 3 0 0 1 3 3v1.3A13 13 0 0 1 37 21v8l4 5v2H7v-2l4-5v-8A13 13 0 0 1 21 8.3V7a3 3 0 0 1 3-3zM19 39h10a5 5 0 0 1-10 0z"/><path d="M5 18a22 22 0 0 1 5-10M43 18a22 22 0 0 0-5-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+function hid(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return Math.abs(h)%2000000000+1000}
+var repEn=false,repPend=false;
+function replanificar(){if(repEn){repPend=true;return Promise.resolve()}repEn=true;
+ var fin=function(){repEn=false;if(repPend){repPend=false;replanificar()}};return replanif2().then(fin,fin)}
+async function replanif2(){
+ if(!LN||!LN.schedule)return;
+ try{
+  var pe=await LN.getPending();
+  if(pe&&pe.notifications&&pe.notifications.length)await LN.cancel({notifications:pe.notifications.map(function(n){return{id:n.id}})});
+  var out=[],nat=[],now=Date.now();
+  for(var dd=0;dd<30;dd++){
+   var base=new Date();base.setHours(0,0,0,0);base.setDate(base.getDate()+dd);
+   var key=base.getFullYear()+'-'+(base.getMonth()+1)+'-'+base.getDate(),dow=base.getDay();
+   S.perfiles.forEach(function(p){var gr={};
+    pills(p).forEach(function(x){if(x.si)return;if(x.dias&&x.dias.indexOf(dow)<0)return;
+     x.horario.forEach(function(t){if(dd===0&&p.reg[key]&&p.reg[key][x.id+'|'+t.past])return;
+      var h=horaT(p,t),g=gr[t.past+'|'+h]=gr[t.past+'|'+h]||{past:t.past,hora:h,nom:[]};g.nom.push(x.nombre)})});
+    Object.keys(gr).forEach(function(gk){var g=gr[gk],m=mins(g.hora);
+     for(var n=0;n<(dd<7?5:1);n++){var at=new Date(base.getTime());at.setHours(0,m+n*5,0,0);
+      if(at.getTime()<=now+3000)continue;
+      out.push(conCanal({id:hid(p.id+gk+key+n),title:'Hora de tu medicación ('+g.hora+')',body:(S.perfiles.length>1?p.nombre+': ':'')+g.nom.join(', ')+(n?' · Aviso '+(n+1)+' de 5':''),schedule:{at:at,allowWhileIdle:true},extra:{perfil:p.id,past:g.past,hora:g.hora,n:n+1}},n))}
+     if(NAT){var t0=new Date(base.getTime());t0.setHours(0,m,0,0);var t1=t0.getTime();
+      if(t1>now+3000)nat.push({id:hid('n'+p.id+gk+key),t:t1,kind:'pantalla',perfil:p.id,past:g.past,hora:g.hora,n:1});
+      if(S.respaldo===true&&t1+1500000>now+3000)nat.push({id:hid('r'+p.id+gk+key),t:t1+1500000,kind:'respaldo',perfil:p.id,past:g.past,hora:g.hora,n:1})}
+    })})}
+  S.perfiles.forEach(function(p){(p.citas||[]).forEach(function(c){if(c.estado!=='pend')return;var f=parseISO(c.fecha);
+   [15,10,5,3,1,0].forEach(function(k){var at=new Date(f.getTime());at.setDate(at.getDate()-k);at.setHours(k===0?8:9,k===0?30:0,0,0);if(at.getTime()<=now+3000)return;
+    out.push({id:hid('c'+c.id+k),title:'Cita: '+tipoObj(c.tipo)[1],body:(k===0?'Hoy':k===1?'Mañana':'Dentro de '+k+' días')+(c.hora?' a las '+c.hora:'')+(S.perfiles.length>1?' · '+p.nombre:''),schedule:{at:at,allowWhileIdle:true},extra:{perfil:p.id,cita:c.id}})})})});
+  var fin=new Date();fin.setHours(12,0,0,0);fin.setDate(fin.getDate()+27);
+  out.push({id:1,title:'Abre Pastillero virtual',body:'Ábrelo para mantener activos los avisos.',schedule:{at:fin,allowWhileIdle:true}});
+  for(var i=0;i<out.length;i+=40)await LN.schedule({notifications:out.slice(i,i+40)});
+  if(NAT&&AN&&AN.reemplazar){nat.sort(function(a,b){return a.t-b.t});try{await AN.reemplazar({alarmas:nat.slice(0,300)})}catch(e){}}
+ }catch(e){}}
+/* ---------- parte nativa: pantalla naranja sola, permisos y alarma de respaldo ---------- */
+function nProbar(){if(!AN||!AN.estado)return Promise.resolve(false);return AN.estado().then(function(r){NAT=true;NEST=r;return true}).catch(function(){NAT=false;return false})}
+function nDet(){try{if(NAT&&AN&&AN.detener)AN.detener().catch(function(){})}catch(e){}}
+var nRev=false;
+function revisarNativo(){if(!NAT||!AN||!AN.pendiente||nRev)return;nRev=true;
+ AN.pendiente().then(function(r){nRev=false;if(r&&r.kind)abrirNativo(r)}).catch(function(){nRev=false})}
+function abrirNativo(r){var p=r.perfil?perf(r.perfil):null,ex;
+ if(p)ex={perfil:p.id,past:r.past,hora:r.hora,n:r.n||1};
+ else{var q=perf(),F=q?filas(q):[];if(!F.length)return;var f=F[0];ex={perfil:q.id,past:f.t.past,hora:horaT(q,f.t),n:1}}
+ if(r.kind==='respaldo')ex.resp=true;
+ conPin(ex.perfil,function(){hojaAviso(ex,true)})}
+function nEstados(){var c=$('#st-pc'),d=$('#st-bat');if(!c||!d||!NAT||!AN)return;
+ AN.estado().then(function(r){NEST=r;c.textContent=r.pantallaCompleta?'✓ Concedido':'✗ Falta concederlo';d.textContent=r.bateria?'✓ Concedido':'✗ Falta concederlo'}).catch(function(){})}
+function pasoAv(n,tit,id,txt,btn,act,dt){return'<div class="res"><div><b>'+n+'. '+tit+'</b>'+(id?'<br><span id="'+id+'">…</span>':'')+(txt?'<br><span class="mu">'+txt+'</span>':'')+'</div><button class="pri" data-a="'+act+'"'+(dt?' data-t="'+dt+'"':'')+'>'+btn+'</button></div>'}
+function hojaAvisos(){if(!NAT)return hojaComprobar();w={ck:true};$('#sheet').style.background='';var on=S.respaldo===true;
+ hoja('<h2>Avisos y alarmas</h2><p class="mu">Haz estos pasos de uno en uno. Cuando uno salga con ✓, pasa al siguiente. Se hace una sola vez y tarda unos minutos.</p>'
+ +pasoAv(1,'Avisos permitidos','st-perm','','Permitir','cperm')
+ +pasoAv(2,'Alarmas exactas','st-ex','Para que suenen a su hora.','Abrir ajuste','cexacta')
+ +pasoAv(3,'Pantalla encendida sola','st-pc','Deja que la app se abra sola con el móvil bloqueado.','Abrir ajuste','nabrir','pantallaCompleta')
+ +pasoAv(4,'Batería sin límites','st-bat','En la ventana que sale, pulsa Permitir.','Abrir ajuste','nabrir','bateria')
+ +guiaMarcaHtml(5)
+ +pasoAv(6,'Probar la pantalla naranja','','Pulsa, bloquea el móvil y espera 20 segundos. La pantalla naranja se enciende sola.','Probar','nprobar','pantalla')
+ +pasoAv(7,'Probar los avisos normales','','Pulsa y bloquea el móvil. En 1 minuto debe sonar.','Probar','cprobar')
+ +'<div class="err" id="err"></div>'
+ +'<div class="paso"><b>Alarma de respaldo (opcional)</b><p class="mu">Si pasan 25 minutos de la hora y no has marcado la toma, suena una alarma fuerte hasta que la pares. Viene apagada.</p>'
+ +'<button class="'+(on?'pri':'sec')+'" style="width:100%" data-a="nresp">Alarma de respaldo: '+(on?'Sí':'No')+'</button>'
+ +(on?'<button class="sec" style="width:100%;margin-top:8px" data-a="nprobar" data-t="respaldo">Probar la alarma de respaldo</button>':'')+'</div>'
+ +'<div class="res"><div><b>Ver cómo es un aviso</b><br><span class="mu">Enseña la pantalla naranja.</span></div><button class="sec" data-a="avdemo">Ver</button></div><div class="fila2"><button class="pri" data-a="cmarcar">Ya lo he comprobado</button><button data-a="cerrar">Cerrar</button></div>',true);estadosAvisos()}
+function abrirAviso(x){conPin(x.perfil,function(){hojaAviso(x,true)})}
+function hojaAviso(ex,top){var p=perf(ex.perfil);if(!p)return;S.actual=p.id;v.p='app';v.tab='hoy';w={aviso:ex};
+ var F=filas(p).filter(function(f){return f.t.past===ex.past&&horaT(p,f.t)===ex.hora}),pend=F.filter(function(f){return!tomada(p,f.k)}).length;
+ var h='<div class="avi"><div class="camp">'+BELL+'</div><h2>Hora de tu medicación</h2><p>'+esc(ex.hora)+' · '+nPast(ex.past).nom+'</p><p>Aviso '+ex.n+' de 5</p>';
+ if(ex.resp)h+='<p><b>Alarma de respaldo</b>: la toma sigue sin marcar.</p><button class="big claro" data-a="parar">Parar la alarma</button>';
+ if(!F.length)h+='<div class="blanco"><p>No hay medicinas para esta hora.</p></div>';
+ else{h+='<div class="blanco">';F.forEach(function(f){var e=estado(p,f);
+  h+='<div class="fila">'+pic(f.x)+'<div class="inf"><b>'+esc(nomCorto(f.x.nombre))+'</b><span>'+dosTxt(f.t.dosis)+'</span></div><button class="est '+e+'" data-a="tomar" data-k="'+f.k+'">'+SIM[e]+'</button></div>'});h+='</div>'}
+ if(pend){h+='<p>Marca las que ya has tomado. Las que falten volverán a avisar.</p><button class="big claro" data-a="avtodas">Todas tomadas</button><button class="big" data-a="cerrar" style="background:transparent;color:#fff;border-color:#fff">Luego, en 5 minutos</button>'}
+ else h+='<p><b>✓ Todo tomado</b></p><button class="big claro" data-a="cerrar">Cerrar</button>';
+ h+='</div>';$('#sheet').style.background='#B85400';hoja(h,top)}
+function estadosAvisos(){
+ var a=$('#st-perm'),b=$('#st-ex');if(!a||!b)return;nEstados();
+ if(!LN||!LN.checkPermissions){a.textContent=b.textContent='Solo se puede comprobar en el móvil';return}
+ LN.checkPermissions().then(function(r){a.textContent=r.display==='granted'?'✓ Concedido':'✗ Falta concederlo'}).catch(function(){});
+ if(LN.checkExactNotificationSetting)LN.checkExactNotificationSetting().then(function(r){b.textContent=r.exact_alarm==='granted'?'✓ Concedido':'✗ Falta concederlo'}).catch(function(){b.textContent='No se ha podido comprobar'})}
+function hojaComprobar(){w={ck:true};$('#sheet').style.background='';
+ hoja('<h2>Comprobar los avisos</h2><p class="mu">Para que los avisos suenen siempre, hay que revisar cuatro cosas. Tarda un par de minutos y se hace una sola vez.</p>'
+ +'<div class="res"><div><b>1. Avisos permitidos</b><br><span id="st-perm">…</span></div><button class="pri" data-a="cperm">Permitir</button></div>'
+ +'<div class="res"><div><b>2. Alarmas exactas</b><br><span id="st-ex">…</span></div><button class="pri" data-a="cexacta">Abrir ajuste</button></div>'
+ +guiaMarcaHtml()
+ +'<div class="res"><div><b>4. Probar ahora</b><br><span class="mu">Pulsa y bloquea el móvil. En 1 minuto debe sonar.</span></div><button class="pri" data-a="cprobar">Probar ahora</button></div><div class="err" id="err"></div>'
+ +'<div class="res"><div><b>Ver cómo es un aviso</b><br><span class="mu">Enseña la pantalla naranja que sale al pulsar un aviso.</span></div><button class="sec" data-a="avdemo">Ver</button></div><div class="fila2"><button class="pri" data-a="cmarcar">Ya lo he comprobado</button><button data-a="cerrar">Cerrar</button></div>',true);estadosAvisos()}
+
+function render(){
+ if(v.p==='app'&&!S.guiaVista&&!v.guiaMostrada&&!ovAbierto()){v.guiaMostrada=true;setTimeout(function(){hojaGuia(0)},0)}
+ var a=$('#app'),tabs=$('#tabs'),ley=$('#ley');
+ if(v.p==='perfiles'){tabs.style.display='none';ley.style.display=S.perfiles.length?'none':'block';a.innerHTML=vPerfiles()+ayudaBar('perfiles');return}
+ tabs.style.display='grid';ley.style.display=v.tab==='hoy'?'block':'none';
+ Array.prototype.forEach.call(tabs.children,function(b){b.classList.toggle('on',b.dataset.t===v.tab)});
+ a.innerHTML=(v.tab==='hoy'?vHoy():v.tab==='med'?vMed():v.tab==='aj'?vAj():vCit())+ayudaBar(v.tab);
+}
+function vPerfiles(){
+ var h='<h1>¿Quién eres?</h1>';
+ if(!S.perfiles.length)h+='<p>Bienvenido a Pastillero virtual. Para empezar, crea tu perfil.</p><p class="mu">'+esc(LEY)+'</p>';
+ S.perfiles.forEach(function(p){var n=pendientes(p),t=pills(p).length;
+  var s=!t?'Sin medicinas':n?n+(n==1?' pendiente':' pendientes'):'Todo tomado';
+  h+='<div class="card"><button class="ent" data-a="entrar" data-id="'+p.id+'"><span class="av" style="background:'+p.color+'">'+esc(p.nombre.charAt(0).toUpperCase())+'</span><span><b>'+esc(p.nombre)+'</b><br><span class="pend '+(t&&!n?'ok':n?'no':'')+'">'+(t&&!n?'✓ ':n?'● ':'')+s+'</span></span></button><button class="sec" data-a="editperfil" data-id="'+p.id+'">Editar</button></div>'});
+ if(S.perfiles.length<15)h+='<button class="pri" style="width:100%" data-a="nuevoperfil">Añadir perfil</button>';
+ else h+='<p class="mu">Has llegado al máximo de 15 perfiles.</p>';
+ if(AP&&AP.exitApp)h+='<button class="sec peligro" style="width:100%;margin-top:18px" data-a="salir">Salir de la aplicación</button>';
+ return h}
+function vHoy(){
+ var p=perf(),d=new Date(),F=filas(p),n=F.length,ok=F.filter(function(f){return tomada(p,f.k)}).length,ab=v.ab;
+ if(!ab){var nm=ahora();ab='m';PAST.forEach(function(q){if(mins(p.horas[q.id])<=nm)ab=q.id})}
+ var h='<div class="cab"><span class="mu"><b>'+esc(p.nombre)+'</b></span><button class="sec" data-a="perfiles">Cambiar perfil</button></div>';
+ h+='<p class="gran">'+fechaGrande(d)+'</p><p class="cuenta">'+ok+' de '+n+' tomadas</p>'+premioCard(p);
+ PAST.forEach(function(q){
+  var l=F.filter(function(f){return f.t.past===q.id}),o=l.filter(function(f){return tomada(p,f.k)}).length,abierto=ab===q.id;
+  h+='<section class="pas" style="--c:'+q.c+';--t:'+q.t+'"><button class="cp" data-a="abrir" data-id="'+q.id+'" aria-expanded="'+abierto+'">'+q.i+'<span class="nm">'+q.nom+'</span><span class="hr">'+p.horas[q.id]+'</span><span class="nn">'+o+'/'+l.length+'</span></button>';
+  if(abierto){h+='<div class="cu">';
+   if(!l.length)h+='<p class="mu">No hay medicinas en este pastillero.</p>';
+   l.sort(function(a,b){return mins(horaT(p,a.t))-mins(horaT(p,b.t))}).forEach(function(f){var e=estado(p,f);
+    h+='<div class="fila">'+pic(f.x)+'<div class="inf"><b>'+esc(nomCorto(f.x.nombre))+'</b><span>'+dosTxt(f.t.dosis)+' · '+horaT(p,f.t)+'</span></div><button class="est '+e+'" data-a="tomar" data-k="'+f.k+'">'+SIM[e]+'</button><div class="acc"><button class="sec" data-a="para" data-id="'+f.x.id+'">¿Para qué?</button><button class="sec" data-a="editar" data-id="'+f.x.id+'">Editar</button></div></div>'});
+   if(l.length)h+='<button class="pri" style="width:100%;margin-top:10px" data-a="todas" data-id="'+q.id+'">Todas tomadas</button>';
+   h+='<div class="hp"><label style="margin:0" for="hp-'+q.id+'">Hora del pastillero</label><input type="time" id="hp-'+q.id+'" data-hp="'+q.id+'" value="'+p.horas[q.id]+'"></div></div>'}
+  h+='</section>'});
+ var SI=pills(p).filter(function(x){return x.si});
+ if(SI.length){h+='<h2 style="margin-top:20px">Solo si hace falta</h2>';
+  SI.forEach(function(x){var c=regHoy(p)[x.id+'|n']||0;
+   h+='<div class="card">'+pic(x)+'<div style="flex:1"><b>'+esc(nomCorto(x.nombre))+'</b><br><span class="mu">Hoy: '+c+(c==1?' toma':' tomas')+'</span></div><button class="pri" data-a="masuna" data-id="'+x.id+'">He tomado una</button>'+(c?'<button class="sec" data-a="menosuna" data-id="'+x.id+'">Deshacer</button>':'')+'</div>'})}
+ h+='<button class="sec" style="width:100%;margin-top:10px" data-a="nueva">Añadir medicina</button>';
+ h=bannerCompra(p)+h;
+ if(!S.guia)h='<div class="card" style="border-color:var(--na)"><div style="flex:1"><b>Antes de empezar</b><br><span class="mu">Comprueba que los avisos suenan en tu móvil.</span></div><button class="pri" data-a="comprobar">Comprobar</button></div>'+h;
+ return h}
+function resumenHorario(p,x){if(x.si)return'Solo si hace falta';return x.horario.map(function(t){return nPast(t.past).nom+' '+horaT(p,t)}).join(' · ')}
+function vMed(){
+ var p=perf(),ps=pills(p),h='<button class="sec" data-a="tab" data-t="hoy">← Hoy</button><h1>Medicinas</h1>';
+ if(!ps.length)h+='<p>Todavía no hay ninguna medicina.</p>';
+ ps.forEach(function(x){var dq=diasQueda(x),bajo=dq!==null&&dq<=7,m=Math.max(x.max||0,x.stock||0)||1;
+  h+='<div class="card" style="flex-wrap:wrap">'+pic(x)+'<div style="flex:1;min-width:150px"><b>'+esc(nomCorto(x.nombre))+'</b>'+(x.pa?'<br><span class="mu">'+esc(x.pa)+'</span>':'')+'<br><span class="mu">'+esc(resumenHorario(p,x))+'</span></div><button class="sec" data-a="editar" data-id="'+x.id+'">Editar</button>'
+  +'<div style="width:100%"><div class="bar"><i style="width:'+Math.round((x.stock||0)/m*100)+'%;background:'+(bajo?'var(--na)':'var(--vd)')+'"></i></div><span class="'+(bajo?'ba':'mu')+'">Tienes '+stockTxt(x.stock)+avisoDias(x)+'</span><div style="margin-top:8px"><button class="sec" data-a="ajustar" data-id="'+x.id+'">Ajustar stock</button></div></div></div>'});
+ return h+'<button class="pri" style="width:100%;margin-top:8px" data-a="nueva">Añadir medicina</button><button class="sec" style="width:100%;margin-top:8px" data-a="finlista">He terminado un tratamiento</button><button class="sec" style="width:100%;margin-top:8px" data-a="termlista">Tratamientos terminados</button>'}
+function vAj(){var h='<button class="sec" data-a="tab" data-t="hoy">← Hoy</button><h1>Ajustes</h1><button class="pri" style="width:100%;margin:8px 0" data-a="comprobar">'+(NAT?'Avisos y alarmas':'Comprobar los avisos')+'</button><button class="pri" style="width:100%;margin:8px 0" data-a="informe">Informe para el médico</button><button class="sec" style="width:100%;margin:8px 0" data-a="copia">Guardar copia</button><button class="sec" style="width:100%;margin:8px 0" data-a="recuperar">Recuperar copia</button>';
+ h+='<button class="sec" style="width:100%;margin:8px 0" data-a="familiar2">Mi familiar (WhatsApp)'+(perf()&&perf().wa&&perf().waOk?' ✓':'')+'</button><button class="sec" style="width:100%;margin:8px 0" data-a="grande">Letra grande: '+(S.grande?'Sí':'No')+'</button><button class="sec" style="width:100%;margin:8px 0" data-a="guia">Ver la guía otra vez</button><button class="sec" style="width:100%;margin:8px 0" data-a="tono">Tono de los avisos: '+tonoNom()+'</button><button class="sec" style="width:100%;margin:8px 0" data-a="premiostog">Premios: '+(S.premios===false?'No':'Sí')+'</button>';
+ if(AP&&AP.exitApp)h+='<button class="sec peligro" style="width:100%;margin:8px 0" data-a="salir">Salir de la aplicación</button>';
+ return h+'<h2 style="margin-top:18px">Aviso legal</h2><p>'+esc(LEY)+'</p>'}
+
+function hoja(h,top){if(!(w&&(w.aviso||w.med||w.cw)))h='<div class="atr"><button class="sec" data-a="atras">← Atrás</button></div>'+h;if(!(w&&w.aviso))h+=ayudaBar(ctxHoja());$('#sin').innerHTML=h;var s=$('#sheet');s.classList.add('on');if(top)s.scrollTop=0}
+function cerrar(){if(w&&w.aviso)nDet();$('#sheet').classList.remove('on');$('#sheet').style.background='';$('#sin').innerHTML='';w=null}
+function err(t){var e=$('#err');if(e)e.textContent=t}
+function opts(a,list,sel,fn){return'<div class="ops">'+list.map(function(z){return fn(z,z[0]===sel)}).join('')+'</div>'}
+
+function hojaPerfil(i){var p=i?perf(i):null;w={perfil:true,id:i||null,color:p?p.color:COLS[S.perfiles.length%COLS.length]};
+ hoja('<h2>'+(p?'Editar perfil':'Nuevo perfil')+'</h2><label for="f-nom">Nombre</label><input type="text" id="f-nom" maxlength="20" value="'+esc(p?p.nombre:'')+'"><label>Color</label><div class="ops">'+COLS.map(function(c){return'<button class="col'+(c===w.color?' sel':'')+'" data-a="color" data-v="'+c+'" style="background:'+c+'" aria-label="Color"></button>'}).join('')+'</div><label for="f-pin">PIN <span class="opc">(Opcional, 4 cifras)</span></label><input type="password" id="f-pin" inputmode="numeric" maxlength="4" autocomplete="off" style="width:160px" placeholder="'+(p&&p.pin?'Ya tiene PIN':'Sin PIN')+'">'+(p&&p.pin?'<div style="margin-top:8px"><button class="sec" data-a="quitapin">Quitar el PIN</button></div>':'')+'<p class="mu">El PIN es un candado ligero: evita que alguien cercano curiosee, pero no es una protección fuerte.</p><div class="err" id="err"></div><div class="fila2"><button class="pri" data-a="guardaperfil">Guardar</button><button data-a="cerrar">Cancelar</button></div>'+(p?'<div class="fila2"><button class="peligro" data-a="borraperfil">Quitar este perfil</button></div>':''),true)}
+function hojaPara(i){var x=pill(i);w={paraId:i};
+ hoja('<h2>'+esc(x.nombre)+'</h2>'+(x.pa?'<p class="mu">Principio activo: '+esc(x.pa)+'</p>':'')+'<label for="f-para">¿Para qué la tomas?</label>'+(x.para?'':'<p class="mu">Todavía no has escrito nada. Puedes anotarlo aquí.</p>')+'<textarea id="f-para" rows="5">'+esc(x.para||'')+'</textarea><div class="fila2"><button class="pri" data-a="guardapara">Guardar</button><button data-a="cerrar">Cerrar</button></div>',true)}
+
+/* ---------- asistente de medicina ---------- */
+var GRUPO={nombre:1,dosis:2,cuando:3,misma:3,horas:3,cant:4,forma:5,color:5,tam:5,ranura:5,para:6};
+function nuevoW(x){var p=perf(),d=x?(x.horario[0]?x.horario[0].dosis:x.dosis||4):4;
+ w={med:true,id:x?x.id:null,nombre:x?x.nombre:'',dosis:d,si:x?!!x.si:false,past:x?x.horario.map(function(t){return t.past}):[],
+  misma:true,dp:{},horas:{},dias:x&&x.dias?x.dias.slice():null,eligeDias:!!(x&&x.dias),
+  cant:x?String(Math.round((x.stock||0)/4*100)/100).replace('.',','):'',ap:x&&x.ap?JSON.parse(JSON.stringify(x.ap)):{},para:x&&x.para||'',nota:x&&x.nota||'',pa:x&&x.pa||'',foto:x&&x.foto||'',caja:x&&x.caja||'',nreg:x&&x.nreg||'',paso:'nombre',volver:false};
+ PAST.forEach(function(q){w.horas[q.id]=p.horas[q.id]});
+ if(x)x.horario.forEach(function(t){w.dp[t.past]=t.dosis;w.horas[t.past]=horaT(p,t);if(t.dosis!==d)w.misma=false});
+ if(x){w.paso='resumen'}}
+function pasos(){var a=['nombre','dosis','cuando'];if(!w.si&&w.past.length>1)a.push('misma');if(!w.si)a.push('horas');a.push('cant','forma','color','tam','ranura','para','resumen');return a}
+function dosisBtns(attr,sel,extra){return'<div class="ops">'+DOSIS.map(function(d){return'<button class="op'+(d[0]===sel?' sel':'')+'" data-a="'+attr+'" data-v="'+d[0]+'"'+(extra||'')+'>'+d[1]+'</button>'}).join('')+'</div>'}
+function vPaso(){
+ var s=w.paso,P=pasos(),i=P.indexOf(s),g=GRUPO[s],h='',auto=(s==='forma'||s==='color'||s==='tam'||s==='ranura');
+ h+=(g?'<p class="mu">Paso '+g+' de 6</p>':'');
+ if(s==='nombre')h+='<h2>¿Cómo se llama la medicina?</h2><input type="text" id="w-nom" maxlength="120" value="'+esc(w.nombre)+'" autocomplete="off"><button class="sec" style="margin-top:8px" data-a="cbuscar">Buscar en CIMA (base de datos oficial)</button><div id="cres"></div><label for="w-pa">Principio activo <span class="opc">(Opcional)</span></label><input type="text" id="w-pa" maxlength="120" value="'+esc(w.pa)+'" autocomplete="off"><p class="mu">Si buscas en CIMA, se rellena solo. Solo se envía el nombre.</p>';
+ if(s==='dosis')h+='<h2>¿Cuánto tomas cada vez?</h2>'+dosisBtns('wdosis',w.dosis);
+ if(s==='cuando'){h+='<h2>¿Cuándo la tomas?</h2><p class="mu">Puedes marcar más de uno.</p><div class="ops">'+PAST.map(function(q){return'<button class="op'+(w.past.indexOf(q.id)>=0?' sel':'')+'" data-a="wp" data-v="'+q.id+'">'+q.nom+'</button>'}).join('')+'</div><p style="margin-top:14px">O si no tiene hora fija:</p><button class="op'+(w.si?' sel':'')+'" data-a="wsi">Solo si hace falta</button>'}
+ if(s==='misma'){h+='<h2>¿Es la misma dosis a todas las horas?</h2><div class="ops"><button class="op'+(w.misma?' sel':'')+'" data-a="wmisma" data-v="1">Sí</button><button class="op'+(!w.misma?' sel':'')+'" data-a="wmisma" data-v="0">No</button></div>';
+  if(!w.misma)w.past.forEach(function(q){h+='<label>'+nPast(q).nom+'</label>'+dosisBtns('wdp',w.dp[q]||w.dosis,' data-p="'+q+'"')})}
+ if(s==='horas'){h+='<h2>Horas y días</h2>';
+  w.past.forEach(function(q){h+='<label for="wh-'+q+'">'+nPast(q).nom+'</label><input type="time" id="wh-'+q+'" data-wh="'+q+'" value="'+w.horas[q]+'">'});
+  h+='<label>Días</label><div class="ops"><button class="op'+(!w.eligeDias?' sel':'')+'" data-a="wtodos">Todos los días</button><button class="op'+(w.eligeDias?' sel':'')+'" data-a="weligedias">Elegir días</button></div>';
+  if(w.eligeDias)h+='<div class="ops" style="margin-top:10px">'+DIAS.map(function(d){return'<button class="op'+(w.dias&&w.dias.indexOf(d[1])>=0?' sel':'')+'" data-a="wdia" data-v="'+d[1]+'">'+d[0]+'</button>'}).join('')+'</div>'}
+ if(s==='cant')h+='<h2>¿Cuántas pastillas tienes ahora?</h2><input type="number" id="w-cant" inputmode="decimal" min="0" step="0.25" value="'+esc(w.cant.replace(',','.'))+'"><p class="mu">Aproximado vale. Si tienes media pastilla, escribe 0,5.</p>';
+ if(s==='forma')h+='<h2>¿Qué forma tiene?</h2><p class="mu">Opcional. Ayuda a reconocerla.</p><div class="ops">'+FORMAS.map(function(z){return'<button class="of'+(w.ap.forma===z[0]?' sel':'')+'" data-a="wap" data-k="forma" data-v="'+z[0]+'">'+ico({forma:z[0],color:w.ap.color||'blanco',tam:'m'},52)+'<span>'+z[1]+'</span></button>'}).join('')+'</div>';
+ if(s==='color')h+='<h2>¿De qué color es?</h2><p class="mu">Opcional.</p><div class="ops">'+COLORES.map(function(z){return'<button class="of'+(w.ap.color===z[0]?' sel':'')+'" data-a="wap" data-k="color" data-v="'+z[0]+'"><span class="sw" style="background:'+z[2]+'"></span><span>'+z[1]+'</span></button>'}).join('')+'</div>';
+ if(s==='tam')h+='<h2>¿De qué tamaño es?</h2><p class="mu">Opcional.</p><div class="ops">'+TAMS.map(function(z){return'<button class="of'+(w.ap.tam===z[0]?' sel':'')+'" data-a="wap" data-k="tam" data-v="'+z[0]+'">'+ico({forma:w.ap.forma||'redonda',color:w.ap.color||'blanco',tam:z[0]},52)+'<span>'+z[1]+'</span></button>'}).join('')+'</div>';
+ if(s==='ranura')h+='<h2>¿Tiene una ranura?</h2><p class="mu">Opcional. La raya para partirla.</p><div class="ops"><button class="op'+(w.ap.ranura==='si'?' sel':'')+'" data-a="wap" data-k="ranura" data-v="si">Sí</button><button class="op'+(w.ap.ranura==='no'?' sel':'')+'" data-a="wap" data-k="ranura" data-v="no">No</button></div>';
+ if(s==='para')h+='<h2>Para qué y nota</h2><label for="w-para">¿Para qué la tomas? <span class="opc">(Opcional)</span></label><textarea id="w-para" rows="3">'+esc(w.para)+'</textarea><label for="w-nota">Nota <span class="opc">(Opcional)</span></label><textarea id="w-nota" rows="3">'+esc(w.nota)+'</textarea>';
+ if(s==='resumen'){h+='<h2>Resumen</h2>';
+  var li=function(t,val,paso){return'<div class="res"><div><b>'+t+'</b><br>'+val+'</div><button class="sec" data-a="irpaso" data-s="'+paso+'">Cambiar</button></div>'};
+  var ds=w.si||!w.past.length?'':w.past.map(function(q){return nPast(q).nom+' '+dosTxt(w.misma?w.dosis:(w.dp[q]||w.dosis))}).join('<br>');
+  h+=li('Medicina',(esc(w.nombre)||'—')+(w.pa?'<br><span class="mu">'+esc(w.pa)+'</span>':''),'nombre')+li('Cuánto',w.si?dosTxt(w.dosis):ds,'dosis')+li('Cuándo',w.si?'Solo si hace falta':w.past.map(function(q){return nPast(q).nom+' '+w.horas[q]}).join('<br>')+'<br>'+(w.dias?DIAS.filter(function(d){return w.dias.indexOf(d[1])>=0}).map(function(d){return d[0]}).join(' '):'Todos los días'),'cuando')+li('Pastillas que tienes',esc(w.cant)||'—','cant')+li('Aspecto',(w.ap.forma||w.ap.color||w.ap.tam?ico(w.ap,44):'Sin describir'),'forma')+li('¿Para qué?',esc(w.para)||'Sin anotar','para')+li('Nota',esc(w.nota)||'Sin nota','para')}
+ h+='<div class="err" id="err"></div><div class="fila2">';
+ if(s==='resumen')h+='<button class="pri" data-a="wguardar">Guardar</button>';
+ else{h+='<button data-a="watras">'+(i===0?'Cancelar':'Atrás')+'</button>';h+=auto?'<button data-a="wsig" data-skip="1">Saltar</button>':'<button class="pri" data-a="wsig">Siguiente</button>'}
+ h+='</div>';
+ if(s==='resumen'&&w.id)h+='<div class="fila2"><button class="peligro" data-a="terminar">He terminado este tratamiento</button></div>';
+ if(s==='resumen')h+='<div class="fila2"><button data-a="cerrar">Cancelar</button></div>';
+ return h}
+function irA(s,top){w.paso=s;hoja(vPaso(),top)}
+function sig(skip){var P=pasos(),i=P.indexOf(w.paso),s=w.paso;
+ if(!skip){
+  if(s==='nombre'&&!w.nombre.trim())return err('Escribe el nombre de la medicina.');
+  if(s==='cuando'&&!w.si&&!w.past.length)return err('Elige cuándo la tomas.');
+  if(s==='horas'){if(w.eligeDias&&(!w.dias||!w.dias.length))return err('Elige al menos un día.');for(var q in w.horas)if(!w.horas[q])return err('Escribe todas las horas.')}
+  if(s==='cant'&&(w.cant===''||isNaN(parseFloat(w.cant.replace(',','.')))))return err('Escribe cuántas pastillas tienes.')}
+ if(w.volver&&s!=='resumen'){return irA('resumen',true)}
+ irA(P[Math.min(i+1,P.length-1)],true)}
+
+var A={
+ entrar:function(d){conPin(d.id,function(){S.actual=d.id;v.p='app';v.tab='hoy';v.ab=null;save();render()})},
+ perfiles:function(){v.p='perfiles';render()},
+ nuevoperfil:function(){hojaPerfil()},
+ editperfil:function(d){hojaPerfil(d.id)},
+ color:function(d){w.color=d.v;Array.prototype.forEach.call($('#sin').querySelectorAll('[data-a="color"]'),function(x){x.classList.toggle('sel',x.dataset.v===d.v)})},
+ guardaperfil:function(){var n=$('#f-nom').value.trim();if(!n)return err('Escribe un nombre.');var pin=($('#f-pin').value||'').trim();if(pin&&!/^\d{4}$/.test(pin))return err('El PIN debe tener 4 cifras.');
+  var pr;if(w.id){pr=perf(w.id);pr.nombre=n;pr.color=w.color}
+  else{pr={id:id(),nombre:n,color:w.color,horas:{m:'08:00',t:'14:00',n:'21:00'},pastillas:[],reg:{}};S.perfiles.push(pr);if(S.perfiles.length===1){S.actual=pr.id;v.p='app';v.tab='hoy';v.ab=null}}
+  if(pin){pr.pinSalt=id();pr.pin=hashPin(pin,pr.pinSalt);v.ok=v.ok||{};v.ok[pr.id]=true}
+  save();cerrar();render()},
+ borraperfil:function(){if(!confirm('¿Quitar este perfil y todas sus medicinas?'))return;S.perfiles=S.perfiles.filter(function(p){return p.id!==w.id});save();cerrar();v.p='perfiles';render()},
+ tab:function(d){v.tab=d.t;render()},
+ abrir:function(d){v.ab=v.ab===d.id?'ninguno':d.id;render()},
+ tomar:function(d){nDet();var p=perf(),R=regHoy(p),a=d.k.split('|'),x=pill(a[0]),t=x?x.horario.filter(function(z){return z.past===a[1]})[0]:null;
+  if(!x||!t)return;var dcA=dcAntes(p);x.stock=x.stock||0;var antes=x.stock;if(R[d.k]){delete R[d.k];x.stock+=t.dosis}else{R[d.k]=Date.now();x.stock=Math.max(0,x.stock-t.dosis)}x.max=Math.max(x.max||0,x.stock);save();render();if(w&&w.aviso)hojaAviso(w.aviso);else if(antes>0&&x.stock===0)hojaCero(x.id);celebra(p,dcA)},
+ todas:function(d){nDet();var p=perf(),R=regHoy(p),dcA=dcAntes(p);filas(p).forEach(function(f){if(f.t.past===d.id&&!R[f.k]){R[f.k]=Date.now();f.x.stock=Math.max(0,(f.x.stock||0)-f.t.dosis)}});save();render();celebra(p,dcA)},
+ masuna:function(d){var p=perf(),R=regHoy(p),x=pill(d.id),k=d.id+'|n';R[k]=(R[k]||0)+1;x.stock=Math.max(0,(x.stock||0)-x.dosis);save();render()},
+ menosuna:function(d){var p=perf(),R=regHoy(p),x=pill(d.id),k=d.id+'|n';if(R[k]){R[k]--;x.stock=(x.stock||0)+x.dosis}save();render()},
+ para:function(d){hojaPara(d.id)},
+ guardapara:function(){pill(w.paraId).para=$('#f-para').value.trim();save();cerrar();render()},
+ nueva:function(){nuevoW(null);irA('nombre',true)},
+ editar:function(d){nuevoW(pill(d.id));w.volver=true;irA('resumen',true)},
+ irpaso:function(d){w.volver=true;irA(d.s,true)},
+ watras:function(){var P=pasos(),i=P.indexOf(w.paso);if(i<=0)return cerrar();w.volver=false;irA(P[i-1],true)},
+ wsig:function(d){sig(!!d.skip)},
+ wdosis:function(d){w.dosis=+d.v;irA('dosis')},
+ wp:function(d){w.si=false;var i=w.past.indexOf(d.v);if(i>=0)w.past.splice(i,1);else w.past.push(d.v);w.past.sort(function(a,b){return'mtn'.indexOf(a)-'mtn'.indexOf(b)});irA('cuando')},
+ wsi:function(){w.si=!w.si;if(w.si)w.past=[];irA('cuando')},
+ wmisma:function(d){w.misma=d.v==='1';irA('misma')},
+ wdp:function(d){w.dp[d.p]=+d.v;irA('misma')},
+ wtodos:function(){w.eligeDias=false;w.dias=null;irA('horas')},
+ weligedias:function(){w.eligeDias=true;w.dias=w.dias||[];irA('horas')},
+ wdia:function(d){var n=+d.v,i=w.dias.indexOf(n);if(i>=0)w.dias.splice(i,1);else w.dias.push(n);irA('horas')},
+ wap:function(d){w.ap[d.k]=d.v;sig(true)},
+ wguardar:function(){
+  var p=perf(),x=w.id?pill(w.id):null,H=[];
+  if(!x){x={id:id(),terminada:false,alta:hoy()};p.pastillas.push(x)}
+  w.past.forEach(function(q){H.push({past:q,dosis:w.misma?w.dosis:(w.dp[q]||w.dosis),hora:w.horas[q]===p.horas[q]?'':w.horas[q]})});
+  x.nombre=w.nombre.trim();x.pa=(w.pa||'').trim();x.foto=w.foto||'';x.caja=w.caja||'';x.nreg=w.nreg||'';x.dosis=w.dosis;x.si=w.si;x.horario=w.si?[]:H;x.dias=w.eligeDias?w.dias:null;
+  x.stock=Math.round(parseFloat(String(w.cant).replace(',','.'))*4)||0;x.max=Math.max(x.max||0,x.stock);x.ap=w.ap;x.para=w.para.trim();x.nota=w.nota.trim();
+  v.ab=w.past[0]||v.ab;save();cerrar();render()},
+ terminar:function(){if(!confirm('¿Has terminado este tratamiento? Se guardará aparte, no se borra.'))return;conDeshacer('Tratamiento terminado',function(){pill(w.id).terminada=true});cerrar()},
+ avtodas:function(){nDet();var ex=w.aviso,p=perf(ex.perfil),R=regHoy(p),dcA=dcAntes(p);filas(p).forEach(function(f){if(f.t.past===ex.past&&horaT(p,f.t)===ex.hora&&!R[f.k]){R[f.k]=Date.now();f.x.stock=Math.max(0,(f.x.stock||0)-f.t.dosis)}});save();render();hojaAviso(ex);celebra(p,dcA)},
+ comprobar:function(){hojaAvisos()},
+ nabrir:function(d){if(NAT&&AN)AN.abrirAjuste({tipo:d.t}).catch(function(){err('No se ha podido abrir. Ábrelo a mano en los ajustes del móvil.')})},
+ nprobar:function(d){if(!NAT||!AN)return err('Solo funciona en el móvil.');AN.probar({segundos:20,kind:d.t}).then(function(){err('Hecho. Bloquea el móvil y espera 20 segundos.')}).catch(function(){err('No se ha podido preparar la prueba.')})},
+ nresp:function(){S.respaldo=S.respaldo!==true;save();hojaAvisos()},
+ parar:function(){nDet();if(w&&w.aviso){var ex=w.aviso;ex.resp=false;hojaAviso(ex)}},
+ cperm:function(){if(LN&&LN.requestPermissions)LN.requestPermissions().then(estadosAvisos).catch(function(){});else err('Solo funciona en el móvil.')},
+ cexacta:function(){if(LN&&LN.changeExactNotificationSetting)LN.changeExactNotificationSetting().then(estadosAvisos).catch(function(){});else err('Solo funciona en el móvil.')},
+ cprobar:function(){if(!LN){return err('Solo funciona en el móvil.')}
+  LN.schedule({notifications:[{id:7,title:'Prueba de aviso',body:'Si oyes esto, los avisos funcionan.',schedule:{at:new Date(Date.now()+60000),allowWhileIdle:true}}]}).then(function(){err('Listo. Bloquea el móvil: en 1 minuto debe sonar.')}).catch(function(e){err('No se ha podido programar: '+e)})},
+ avdemo:function(){var p=perf(),F=filas(p);if(!F.length){return err('Añade primero una medicina para ver el aviso.')}var f=F[0];hojaAviso({perfil:p.id,past:f.t.past,hora:horaT(p,f.t),n:1},true)},
+ cmarcar:function(){S.guia=true;save();cerrar();render()},
+ atras:function(){atras()},
+ cbuscar:function(){buscarCima()},
+ celegir:function(d){elegirCima(+d.i)},
+ foto:function(d){hojaFoto(d.id)},
+ ajustar:function(d){hojaStock(d.id)},
+ guardastock:function(){var x=pill(w.stockId),n=parseFloat(($('#f-stock').value||'').replace(',','.'));if(isNaN(n)||n<0)return err('Escribe un número.');x.stock=Math.round(n*4);x.max=Math.max(x.max||0,x.stock);save();cerrar();render()},
+ cerofin:function(){if(!confirm('¿Has terminado este tratamiento? Se guardará aparte, no se borra.'))return;conDeshacer('Tratamiento terminado',function(){pill(w.cero).terminada=true});cerrar()},
+ cerocomprar:function(){cerrar()},
+ copia:function(){guardarCopia()},
+ recuperar:function(){$('#fcopia').click()},
+ salir:function(){if(AP&&AP.exitApp)AP.exitApp()},
+ deshacer:function(){if(!v.undo)return;S=JSON.parse(v.undo.snap);v.undo=null;clearTimeout(tmU);save();undoBar();render()},
+ informe:function(){hojaInforme()},
+ compinf:function(){compartirInforme()},
+ finlista:function(){hojaFin()},
+ termlista:function(){hojaTerm()},
+ fin1:function(d){var x=pill(d.id);if(!confirm('¿Has terminado "'+x.nombre+'"? Se guardará aparte, no se borra.'))return;conDeshacer('Tratamiento terminado',function(){x.terminada=true});cerrar()},
+ recu:function(d){var x=perf().pastillas.filter(function(z){return z.id===d.id})[0];conDeshacer('Tratamiento recuperado',function(){x.terminada=false});hojaTerm()},
+ cnueva:function(){nuevaC(null)},
+ ceditar:function(d){nuevaC(citaPorId(d.id))},
+ ctipo:function(d){w.tipo=d.v;csig()},
+ csig:function(){csig()},
+ catras:function(){var i=PC.indexOf(w.paso);if(i<=0)return cerrar();w.volver=false;irC(PC[i-1],true)},
+ cir:function(d){w.volver=true;irC(d.s,true)},
+ crep0:function(){w.rep=null;irC('rep')},
+ crepu:function(d){var n=parseInt(($('#c-repn')||{}).value,10);w.rep={n:isNaN(n)||n<1?1:n,u:d.v};irC('rep')},
+ cguardar:function(){if(!w.fecha)return err('Elige el día de la cita.');var p=perf();p.citas=p.citas||[];
+  var c=w.id?citaPorId(w.id):null;if(!c){c={id:id(),estado:'pend'};p.citas.push(c)}
+  c.tipo=w.tipo;c.fecha=w.fecha;c.hora=w.hora||'';c.nota=(w.nota||'').trim();c.rep=w.rep||null;c.estado='pend';save();cerrar();v.tab='cit';render()},
+ canul2:function(){var c=citaPorId(w.id);if(!confirm('¿Anular esta cita?'))return;conDeshacer('Cita anulada',function(){c.estado='anulada'});cerrar()},
+ canul:function(d){var c=citaPorId(d.id);if(!confirm('¿Anular esta cita?'))return;conDeshacer('Cita anulada',function(){c.estado='anulada'})},
+ checha:function(d){var p=perf(),c=citaPorId(d.id);conDeshacer('Cita marcada como hecha',function(){c.estado='hecha';
+  if(c.rep){var f=sumaRep(c.fecha,c.rep),g=0;while(diasHasta(f)<0&&g++<500)f=sumaRep(f,c.rep);p.citas.push({id:id(),tipo:c.tipo,fecha:f,hora:c.hora,nota:c.nota,rep:c.rep,estado:'pend'})}})},
+ cfecha:function(d){var c=citaPorId(d.id);w={cf:d.id};hoja('<h2>Cambiar la fecha</h2><input type="date" id="cf-fecha" value="'+c.fecha+'" style="width:auto"><div class="err" id="err"></div><div class="fila2"><button class="pri" data-a="cfguardar">Guardar</button><button data-a="cerrar">Cancelar</button></div>',true)},
+ cfguardar:function(){var f=$('#cf-fecha').value;if(!f)return err('Elige un día.');citaPorId(w.cf).fecha=f;save();cerrar();render()},
+ ayuda:function(d){verAyuda(d.c)},
+ ovcerrar:function(){ovCerrar()},
+ familiar:function(d){avisarFamiliar(d.c)},
+ familiar2:function(){hojaFamiliar()},
+ waprobar:function(){var p=perf(),n=numWA(($('#wa-num')||{}).value);if(n.length<9||n.length>15)return err2('Escribe un número de WhatsApp válido.');p.wa=n;p.waOk=false;save();abrirWA(n,'Prueba del Pastillero virtual: si lees esto, el aviso funciona.')},
+ waok:function(){var p=perf();if(!p.wa)return err2('Primero escribe el número y pulsa "Probar".');p.waOk=true;save();hojaFamiliar();render()},
+ guia:function(){hojaGuia(0)},
+ guiasig:function(d){hojaGuia(+d.i+1)},
+ guiaatras:function(d){hojaGuia(+d.i-1)},
+ guiafin:function(){S.guiaVista=true;save();ovCerrar()},
+ grande:function(){S.grande=!S.grande;save();aplicaGrande();render()},
+ pinok:function(d){var p=perf(d.id),pin=($('#pin-in')||{}).value||'';if(p&&p.pin&&hashPin(pin,p.pinSalt)===p.pin){v.ok=v.ok||{};v.ok[d.id]=true;var f=v.pinFn;v.pinFn=null;ovCerrar();if(f)f()}else err2('PIN incorrecto.')},
+ pincan:function(){v.pinFn=null;ovCerrar();if(v.p!=='perfiles'){v.p='perfiles';render()}},
+ pinolv:function(d){var p=perf(d.id),n=(window.prompt?window.prompt('Para quitar el PIN, escribe el nombre del perfil:'):'')||'';if(p&&n.trim().toLowerCase()===p.nombre.trim().toLowerCase()){delete p.pin;delete p.pinSalt;save();v.pinFn=null;ovCerrar();alert('PIN quitado. Puedes poner uno nuevo en Editar.');render()}else if(n)err2('Ese no es el nombre del perfil.')},
+ quitapin:function(){var p=perf(w.id);if(!p||!confirm('¿Quitar el PIN de este perfil?'))return;delete p.pin;delete p.pinSalt;save();hojaPerfil(w.id)},
+ premios:function(){hojaPremios()},
+ premiostog:function(){S.premios=S.premios===false;save();render()},
+ tono:function(){hojaTono()},
+ tonoelige:function(d){S.tono=d.t;save();hojaTono()},
+ tonoesc:function(d){try{var a=new Audio('sonidos/tono'+d.t.replace('t','')+'.wav');a.play().catch(function(){err2('No se ha podido reproducir aquí.')})}catch(e){err2('No se ha podido reproducir aquí.')}},
+ tonoprueba:function(){if(!LN)return err2('Solo funciona en el móvil.');
+  var o={id:8,title:'Prueba de aviso',body:'Si oyes esto, el tono funciona.',schedule:{at:new Date(Date.now()+10000),allowWhileIdle:true}};var c=canalDe(4);if(c)o.channelId=c;
+  LN.schedule({notifications:[o]}).then(function(){err2('Listo. Bloquea el móvil: en 10 segundos debe sonar.')}).catch(function(e){err2('No se ha podido programar: '+e)})},
+ otramarca:function(){hojaMarcas()},
+ marcaelige:function(d){v.marca=d.k;ovCerrar();if(w&&w.ck)hojaComprobar()},
+ ayudaenv:function(d){var p=perf(),pant=(AYUDA[v.ayc]||AYUDA.gen)[0],m=['Hola, no entiendo esta pantalla del Pastillero virtual.','Hola, no sé qué tengo que hacer en el Pastillero virtual.','Hola, tengo un problema con el Pastillero virtual.'][+d.m]||'Hola, necesito ayuda con el Pastillero virtual.';
+  ovCerrar();abrirWA(p.wa,m+' Estoy en la pantalla "'+pant+'". ¿Me echas una mano?'+(+d.m===1?faltan(p):''))},
+ cerrar:function(){cerrar()}
+};
+document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'){if(t.dataset.fb&&t.getAttribute('src')!==t.dataset.fb)t.src=t.dataset.fb;else if(t.closest('.pic'))t.style.display='none'}},true);
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset)});
+document.addEventListener('input',function(e){var t=e.target;if(!w||!t)return;
+ if(t.id==='w-nom')w.nombre=t.value;
+ if(t.id==='w-cant')w.cant=t.value;
+ if(t.id==='w-pa')w.pa=t.value;
+ if(t.id==='c-fecha')w.fecha=t.value;
+ if(t.id==='c-hora')w.hora=t.value;
+ if(t.id==='c-nota')w.nota=t.value;
+ if(t.id==='c-repn'&&w.rep)w.rep.n=parseInt(t.value,10)||1;
+ if(t.id==='w-para')w.para=t.value;
+ if(t.id==='w-nota')w.nota=t.value;
+ if(t.dataset&&t.dataset.wh)w.horas[t.dataset.wh]=t.value});
+document.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.hp&&t.value){perf().horas[t.dataset.hp]=t.value;save();render()}});
+load();
+if(LN){try{if(LN.addListener)LN.addListener('localNotificationActionPerformed',function(ev){var x=ev&&ev.notification&&ev.notification.extra;if(x&&x.cita)irCita(x);else if(x&&x.perfil)abrirAviso(x)})}catch(e){}}
+nProbar().then(function(ok){if(ok){replanificar();revisarNativo();if(w&&w.ck)hojaAvisos()}});setInterval(revisarNativo,2500);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')v.ok={};if(document.visibilityState==='visible'){replanificar();revisarNativo();if(w&&w.ck)estadosAvisos();else if(!$('#sheet').classList.contains('on'))render()}});
+crearCanales().then(replanificar);
+if(DV&&DV.getInfo)DV.getInfo().then(function(i){v.dev={m:i.manufacturer||'',model:i.model||''}}).catch(function(){});
+if(S.perfiles.length===1&&!S.perfiles[0].pin){S.actual=S.perfiles[0].id;v.p='app'}
+aplicaGrande();
+render();
+if(AP&&AP.addListener)AP.addListener('backButton',atras);
+$('#fcopia').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var o=sanea(JSON.parse(r.result));if(!o)throw 0;if(!confirm('Esto sustituye todo lo que hay ahora en la app por la copia. ¿Seguro?'))return;S=o;if(S.perfiles.length===1&&!S.perfiles[0].pin){S.actual=S.perfiles[0].id;v.p='app'}else v.p='perfiles';save();aplicaGrande();render();alert('Copia recuperada.')}catch(x){alert('Ese archivo no parece una copia del Pastillero.')}};r.readAsText(f);e.target.value=''});
+cargarPref();
+setInterval(function(){if(!$('#sheet').classList.contains('on')&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.hp))render()},60000);
+})();
+</script>
+</body>
+</html>
