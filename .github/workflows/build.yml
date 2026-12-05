@@ -3,8 +3,19 @@ on:
   push:
   workflow_dispatch:
 jobs:
-  build:
+  apk:
+    name: APK ${{ matrix.variante }}
     runs-on: ubuntu-latest
+    # Si la versión "nativa" falla, la "estable" sigue saliendo igual.
+    continue-on-error: ${{ matrix.variante == 'nativa' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variante: estable
+            extra: 0
+          - variante: nativa
+            extra: 1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,10 +30,17 @@ jobs:
       - name: Permisos de alarmas
         run: |
           sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+      - name: Código nativo (solo en la versión nativa)
+        if: matrix.variante == 'nativa'
+        run: |
+          unzip -o native.zip -d native_tmp
+          python3 native_tmp/parchear.py android native_tmp
       - name: Número de versión que sube solo
         run: |
-          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          CODE=$(( ${{ github.run_number }} * 10 + ${{ matrix.extra }} ))
+          sed -i "s/versionCode 1/versionCode $CODE/" android/app/build.gradle
           sed -i "s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
       - name: Sonidos de los avisos
         run: |
           unzip -o sonidos.zip -d android/app/src/main/res/
@@ -33,7 +51,7 @@ jobs:
         run: unzip -o iconos.zip -d android/app/src/main/res/
       - name: Firma fija dentro de Gradle
         run: |
-          cat >> android/app/build.gradle <<'EOF'
+          cat >> android/app/build.gradle <<'EOF2'
           android {
               signingConfigs {
                   debug {
@@ -44,22 +62,22 @@ jobs:
                   }
               }
           }
-          EOF
+          EOF2
       - name: Generar APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
       - name: Poner la versión en el nombre del archivo
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk pastillero-1.${{ github.run_number }}.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk pastillero-1.${{ github.run_number }}-${{ matrix.variante }}.apk
       - name: Huella de la firma (para comprobar)
         continue-on-error: true
         run: |
           echo "== Huella del archivo debug.keystore =="
           keytool -list -keystore debug.keystore -storepass android | grep -i "fingerprint\|Huella" || true
           echo "== Huella de la firma del APK =="
-          $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner verify --print-certs pastillero-1.${{ github.run_number }}.apk | grep -i "SHA-256"
+          $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner verify --print-certs pastillero-1.${{ github.run_number }}-${{ matrix.variante }}.apk | grep -i "SHA-256"
       - uses: actions/upload-artifact@v4
         with:
-          name: pastillero-apk-${{ github.run_number }}
-          path: pastillero-1.${{ github.run_number }}.apk
+          name: pastillero-${{ matrix.variante }}-${{ github.run_number }}
+          path: pastillero-1.${{ github.run_number }}-${{ matrix.variante }}.apk
