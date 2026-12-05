@@ -131,6 +131,7 @@ body.grande #pie{zoom:1.04}
 (function(){
 var K='pv2',S,v={p:'perfiles',tab:'hoy',ab:null},w=null,tmP=null,tmU=null;
 var CAP=(window.Capacitor&&window.Capacitor.Plugins)||{},LN=CAP.LocalNotifications,PR=CAP.Preferences,AP=CAP.App,FS=CAP.Filesystem,SH=CAP.Share,DV=CAP.Device,CIMA='https://cima-pastillero.landeans75.workers.dev/';
+var AN=CAP.AlarmaNativa,NAT=false,NEST=null;try{if(!AN&&window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable('AlarmaNativa'))AN=window.Capacitor.registerPlugin('AlarmaNativa')}catch(e){}
 var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var COLS=['#1E7B46','#2C3E7A','#B02A63','#8A4B0F','#0B7285','#5F3DC4'];
@@ -169,7 +170,7 @@ function filas(p){var d=new Date().getDay(),r=[];
 function tomada(p,k){return!!regHoy(p)[k]}
 function estado(p,f){if(tomada(p,f.k))return'ok';var h=mins(horaT(p,f.t)),n=ahora();if(n<h)return'no';return n<=h+120?'toca':'tarde'}
 function pendientes(p){return filas(p).filter(function(f){return!tomada(p,f.k)}).length}
-var SIM={no:'○ Aún no',toca:'● Toca',ok:'✓ Tomada',tarde:'! Pasada'};
+var SIM={no:'Ya lo he tomado',toca:'Ya lo he tomado',ok:'✓ Tomada',tarde:'Ya lo he tomado'};
 
 function ico(ap,px){ap=ap||{};var has=ap.forma||ap.color||ap.tam,col=colorDe(ap.color)||'#E3E7E3',s={p:.62,m:.82,g:1}[ap.tam]||.82,f=ap.forma||'capsula',ra=ap.ranura==='si';
  var st='stroke="#18221D" stroke-width="2.5"'+(has?'':' stroke-dasharray="4 3"'),h='',L='';
@@ -213,7 +214,7 @@ function crearCanales(){if(!LN||!LN.createChannel)return Promise.resolve();var p
  return Promise.all(ps).catch(function(){})}
 function hojaTono(){ov('<div class="gu"><h2>Tono de los avisos</h2><p>Elige cómo suena el aviso. Con los tonos nuevos, cada repetición suena un poco más fuerte.</p></div>'+TONOS.map(function(t,i){var sel=(S.tono||'sistema')===t[0];return'<div class="card" style="flex-wrap:wrap"><div style="flex:1;min-width:150px"><b>'+t[1]+(sel?' ✓':'')+'</b>'+(t[2]?'<br><span class="mu">'+t[2]+'</span>':'')+'</div>'+(i?'<button class="sec" data-a="tonoesc" data-t="'+t[0]+'">Escuchar</button>':'')+'<button class="pri" data-a="tonoelige" data-t="'+t[0]+'">Elegir</button></div>'}).join('')+'<div class="gu"><p class="mu">Después de elegir, pulsa "Probar el aviso" y bloquea el móvil. Si no suena, vuelve a "Predeterminado del móvil". Si silencias esta app desde los ajustes del móvil, tampoco sonará.</p></div><div class="err" id="err2"></div><div class="fila2"><button class="pri" data-a="tonoprueba">Probar el aviso (10 segundos)</button><button data-a="ovcerrar">Cerrar</button></div>')}
 var MARCAS={
- xiaomi:['Xiaomi, Redmi o POCO',['Abre <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Gestionar aplicaciones</b> y busca <b>Pastillero virtual</b>.','En <b>Energía</b> (o Ahorro de batería), elige <b>Sin restricciones</b>.','Deja <b>desactivada</b> la opción <b>Pausar actividad de la aplicación si no se utiliza</b>.','En <b>Otros permisos</b>, activa <b>Mostrar en pantalla de bloqueo</b>. Si ves <b>Inicio automático</b>, actívalo.']],
+ xiaomi:['Xiaomi, Redmi o POCO',['Abre <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Gestionar aplicaciones</b> y busca <b>Pastillero virtual</b>.','Entra en <b>Ahorro de batería</b> (o Energía) y elige <b>Sin restricciones</b>.','Activa <b>Inicio automático</b>.','Entra en <b>Otros permisos</b> y activa dos cosas: <b>Mostrar en pantalla de bloqueo</b> y <b>Mostrar ventanas emergentes mientras se ejecuta en segundo plano</b>. Sin la segunda, la pantalla naranja no se enciende sola.','Deja <b>desactivada</b> la opción <b>Pausar actividad de la aplicación si no se utiliza</b>.','Abre la lista de aplicaciones recientes, mantén pulsada la tarjeta de Pastillero virtual y pulsa el <b>candado</b> para bloquearla.']],
  samsung:['Samsung',['Abre <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Pastillero virtual</b>, <b>Batería</b> y elige <b>Sin restricciones</b>.','Ve a <b>Ajustes</b>, <b>Batería</b> (o Cuidado del dispositivo), <b>Límites de uso en segundo plano</b> y entra en <b>Apps que nunca se suspenden</b>. Añade Pastillero virtual con el signo +.','En esa misma pantalla, desactiva <b>Poner en suspensión las apps que no se usan</b>, si aparece.','En <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Pastillero virtual</b>, <b>Permisos</b>, <b>Alarmas y recordatorios</b>: elige <b>Permitir</b>, si aparece.']],
  huawei:['Huawei u Honor',['Abre <b>Ajustes</b>, <b>Batería</b>, <b>Inicio de aplicaciones</b>.','Busca <b>Pastillero virtual</b> y desactiva su interruptor de gestión automática.','En la ventana que sale, activa los tres interruptores: <b>Inicio automático</b>, <b>Inicio secundario</b> y <b>Ejecutar en segundo plano</b>.','En <b>Notificaciones</b>, permite las de Pastillero virtual y que se vean en la pantalla de bloqueo.']],
  oppo:['OPPO o Realme',['Abre <b>Ajustes</b>, <b>Aplicaciones</b>, <b>Pastillero virtual</b>, <b>Uso de batería</b> y permite la <b>actividad en segundo plano</b> (y el <b>inicio automático</b>, si aparece).','En <b>Ajustes</b>, <b>Batería</b>, quita Pastillero virtual de la optimización (<b>No optimizar</b> o Sin restricciones).','Permite las notificaciones en la pantalla de bloqueo.']],
@@ -230,8 +231,8 @@ function marcaDe(){if(v.marca)return v.marca;var m=((v.dev&&v.dev.m)||'').toLowe
  if(/motorola/.test(m)||/\bmoto\b/i.test(ua))return'motorola';
  if(/google/.test(m)||/Pixel/i.test(ua))return'pixel';
  return'otro'}
-function guiaMarcaHtml(){var k=marcaDe(),g=MARCAS[k]||MARCAS.otro,mod=(v.dev&&v.dev.model)?' ('+esc(v.dev.model)+')':'';
- return'<div class="paso"><b>3. Ajustes de tu móvil</b><p class="mu">Instrucciones para <b>'+g[0]+'</b>'+mod+'. Los nombres pueden cambiar un poco según la versión.</p><ol>'+g[1].map(function(t){return'<li>'+t+'</li>'}).join('')+'</ol><p class="mu">Estos ajustes no los puede cambiar la app por sí sola: el móvil no lo permite.</p><button class="sec" data-a="otramarca">Mi móvil es de otra marca</button></div>'}
+function guiaMarcaHtml(n){var k=marcaDe(),g=MARCAS[k]||MARCAS.otro,mod=(v.dev&&v.dev.model)?' ('+esc(v.dev.model)+')':'';
+ return'<div class="paso"><b>'+(n||3)+'. Ajustes de tu móvil</b><p class="mu">Instrucciones para <b>'+g[0]+'</b>'+mod+'. Los nombres pueden cambiar un poco según la versión.</p><ol>'+g[1].map(function(t){return'<li>'+t+'</li>'}).join('')+'</ol><p class="mu">Estos ajustes no los puede cambiar la app por sí sola: el móvil no lo permite.</p><button class="sec" data-a="otramarca">Mi móvil es de otra marca</button></div>'}
 function hojaMarcas(){ov('<div class="gu"><h2>¿De qué marca es tu móvil?</h2></div>'+Object.keys(MARCAS).map(function(k){return'<button class="sec" style="width:100%;text-align:left;margin:6px 0" data-a="marcaelige" data-k="'+k+'">'+MARCAS[k][0]+(k===marcaDe()?' ✓':'')+'</button>'}).join('')+'<div class="fila2"><button data-a="ovcerrar">Cerrar</button></div>')}
 function pedirAyuda(c){v.ayc=c||'gen';ov('<div class="gu"><h2>Pedir ayuda</h2><p>¿Qué te pasa?</p></div><button class="pri" style="width:100%;margin:6px 0" data-a="ayudaenv" data-m="0">No entiendo esta pantalla</button><button class="pri" style="width:100%;margin:6px 0" data-a="ayudaenv" data-m="1">No sé qué tengo que hacer</button><button class="sec" style="width:100%;margin:6px 0" data-a="ayudaenv" data-m="2">Otro problema</button><div class="fila2"><button data-a="ovcerrar">Cancelar</button></div>')}
 
@@ -394,7 +395,7 @@ function sanea(o){var ID=/[^A-Za-z0-9_-]/g,HM=/^\d\d:\d\d$/,PS={m:1,t:1,n:1},DEF
   p.citas=(Array.isArray(p.citas)?p.citas:[]).filter(function(c){return c&&FE.test(c.fecha)}).map(function(c){c.id=String(c.id||'').replace(ID,'')||id();if(c.hora&&!HM.test(c.hora))c.hora='';
    if(['pend','hecha','anulada'].indexOf(c.estado)<0)c.estado='pend';c.rep=c.rep&&{d:1,s:1,m:1}[c.rep.u]&&+c.rep.n>0?{n:+c.rep.n,u:c.rep.u}:null;return c});
   return p});
- if(!o.perfiles.some(function(p){return p.id===o.actual}))o.actual=o.perfiles[0]?o.perfiles[0].id:null;if(['sistema','t1','t2','t3','t4'].indexOf(o.tono)<0)o.tono='sistema';o.premios=o.premios===false?false:true;return o}
+ if(!o.perfiles.some(function(p){return p.id===o.actual}))o.actual=o.perfiles[0]?o.perfiles[0].id:null;if(['sistema','t1','t2','t3','t4'].indexOf(o.tono)<0)o.tono='sistema';o.premios=o.premios===false?false:true;o.respaldo=o.respaldo===true;return o}
 function guardarCopia(){var j=JSON.stringify(S),n='pastillero-copia-'+new Date().toISOString().slice(0,10)+'.json';
  if(FS&&SH){FS.writeFile({path:n,data:j,directory:'CACHE',encoding:'utf8'}).then(function(r){return SH.share({title:'Copia del Pastillero virtual',text:'Copia de seguridad del Pastillero virtual',files:[r.uri],dialogTitle:'Guardar o enviar la copia'})}).catch(function(e){alert('No se ha podido guardar la copia: '+e)})}
  else{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download=n;a.click()}}
@@ -414,7 +415,7 @@ async function replanif2(){
  try{
   var pe=await LN.getPending();
   if(pe&&pe.notifications&&pe.notifications.length)await LN.cancel({notifications:pe.notifications.map(function(n){return{id:n.id}})});
-  var out=[],now=Date.now();
+  var out=[],nat=[],now=Date.now();
   for(var dd=0;dd<30;dd++){
    var base=new Date();base.setHours(0,0,0,0);base.setDate(base.getDate()+dd);
    var key=base.getFullYear()+'-'+(base.getMonth()+1)+'-'+base.getDate(),dow=base.getDay();
@@ -425,18 +426,52 @@ async function replanif2(){
     Object.keys(gr).forEach(function(gk){var g=gr[gk],m=mins(g.hora);
      for(var n=0;n<(dd<7?5:1);n++){var at=new Date(base.getTime());at.setHours(0,m+n*5,0,0);
       if(at.getTime()<=now+3000)continue;
-      out.push(conCanal({id:hid(p.id+gk+key+n),title:'Hora de tu medicación ('+g.hora+')',body:(S.perfiles.length>1?p.nombre+': ':'')+g.nom.join(', ')+(n?' · Aviso '+(n+1)+' de 5':''),schedule:{at:at,allowWhileIdle:true},extra:{perfil:p.id,past:g.past,hora:g.hora,n:n+1}},n))}})})}
+      out.push(conCanal({id:hid(p.id+gk+key+n),title:'Hora de tu medicación ('+g.hora+')',body:(S.perfiles.length>1?p.nombre+': ':'')+g.nom.join(', ')+(n?' · Aviso '+(n+1)+' de 5':''),schedule:{at:at,allowWhileIdle:true},extra:{perfil:p.id,past:g.past,hora:g.hora,n:n+1}},n))}
+     if(NAT){var t0=new Date(base.getTime());t0.setHours(0,m,0,0);var t1=t0.getTime();
+      if(t1>now+3000)nat.push({id:hid('n'+p.id+gk+key),t:t1,kind:'pantalla',perfil:p.id,past:g.past,hora:g.hora,n:1});
+      if(S.respaldo===true&&t1+1500000>now+3000)nat.push({id:hid('r'+p.id+gk+key),t:t1+1500000,kind:'respaldo',perfil:p.id,past:g.past,hora:g.hora,n:1})}
+    })})}
   S.perfiles.forEach(function(p){(p.citas||[]).forEach(function(c){if(c.estado!=='pend')return;var f=parseISO(c.fecha);
    [15,10,5,3,1,0].forEach(function(k){var at=new Date(f.getTime());at.setDate(at.getDate()-k);at.setHours(k===0?8:9,k===0?30:0,0,0);if(at.getTime()<=now+3000)return;
     out.push({id:hid('c'+c.id+k),title:'Cita: '+tipoObj(c.tipo)[1],body:(k===0?'Hoy':k===1?'Mañana':'Dentro de '+k+' días')+(c.hora?' a las '+c.hora:'')+(S.perfiles.length>1?' · '+p.nombre:''),schedule:{at:at,allowWhileIdle:true},extra:{perfil:p.id,cita:c.id}})})})});
   var fin=new Date();fin.setHours(12,0,0,0);fin.setDate(fin.getDate()+27);
   out.push({id:1,title:'Abre Pastillero virtual',body:'Ábrelo para mantener activos los avisos.',schedule:{at:fin,allowWhileIdle:true}});
   for(var i=0;i<out.length;i+=40)await LN.schedule({notifications:out.slice(i,i+40)});
+  if(NAT&&AN&&AN.reemplazar){nat.sort(function(a,b){return a.t-b.t});try{await AN.reemplazar({alarmas:nat.slice(0,300)})}catch(e){}}
  }catch(e){}}
+/* ---------- parte nativa: pantalla naranja sola, permisos y alarma de respaldo ---------- */
+function nProbar(){if(!AN||!AN.estado)return Promise.resolve(false);return AN.estado().then(function(r){NAT=true;NEST=r;return true}).catch(function(){NAT=false;return false})}
+function nDet(){try{if(NAT&&AN&&AN.detener)AN.detener().catch(function(){})}catch(e){}}
+var nRev=false;
+function revisarNativo(){if(!NAT||!AN||!AN.pendiente||nRev)return;nRev=true;
+ AN.pendiente().then(function(r){nRev=false;if(r&&r.kind)abrirNativo(r)}).catch(function(){nRev=false})}
+function abrirNativo(r){var p=r.perfil?perf(r.perfil):null,ex;
+ if(p)ex={perfil:p.id,past:r.past,hora:r.hora,n:r.n||1};
+ else{var q=perf(),F=q?filas(q):[];if(!F.length)return;var f=F[0];ex={perfil:q.id,past:f.t.past,hora:horaT(q,f.t),n:1}}
+ if(r.kind==='respaldo')ex.resp=true;
+ conPin(ex.perfil,function(){hojaAviso(ex,true)})}
+function nEstados(){var c=$('#st-pc'),d=$('#st-bat');if(!c||!d||!NAT||!AN)return;
+ AN.estado().then(function(r){NEST=r;c.textContent=r.pantallaCompleta?'✓ Concedido':'✗ Falta concederlo';d.textContent=r.bateria?'✓ Concedido':'✗ Falta concederlo'}).catch(function(){})}
+function pasoAv(n,tit,id,txt,btn,act,dt){return'<div class="res"><div><b>'+n+'. '+tit+'</b>'+(id?'<br><span id="'+id+'">…</span>':'')+(txt?'<br><span class="mu">'+txt+'</span>':'')+'</div><button class="pri" data-a="'+act+'"'+(dt?' data-t="'+dt+'"':'')+'>'+btn+'</button></div>'}
+function hojaAvisos(){if(!NAT)return hojaComprobar();w={ck:true};$('#sheet').style.background='';var on=S.respaldo===true;
+ hoja('<h2>Avisos y alarmas</h2><p class="mu">Haz estos pasos de uno en uno. Cuando uno salga con ✓, pasa al siguiente. Se hace una sola vez y tarda unos minutos.</p>'
+ +pasoAv(1,'Avisos permitidos','st-perm','','Permitir','cperm')
+ +pasoAv(2,'Alarmas exactas','st-ex','Para que suenen a su hora.','Abrir ajuste','cexacta')
+ +pasoAv(3,'Pantalla encendida sola','st-pc','Deja que la app se abra sola con el móvil bloqueado.','Abrir ajuste','nabrir','pantallaCompleta')
+ +pasoAv(4,'Batería sin límites','st-bat','En la ventana que sale, pulsa Permitir.','Abrir ajuste','nabrir','bateria')
+ +guiaMarcaHtml(5)
+ +pasoAv(6,'Probar la pantalla naranja','','Pulsa, bloquea el móvil y espera 20 segundos. La pantalla naranja se enciende sola.','Probar','nprobar','pantalla')
+ +pasoAv(7,'Probar los avisos normales','','Pulsa y bloquea el móvil. En 1 minuto debe sonar.','Probar','cprobar')
+ +'<div class="err" id="err"></div>'
+ +'<div class="paso"><b>Alarma de respaldo (opcional)</b><p class="mu">Si pasan 25 minutos de la hora y no has marcado la toma, suena una alarma fuerte hasta que la pares. Viene apagada.</p>'
+ +'<button class="'+(on?'pri':'sec')+'" style="width:100%" data-a="nresp">Alarma de respaldo: '+(on?'Sí':'No')+'</button>'
+ +(on?'<button class="sec" style="width:100%;margin-top:8px" data-a="nprobar" data-t="respaldo">Probar la alarma de respaldo</button>':'')+'</div>'
+ +'<div class="res"><div><b>Ver cómo es un aviso</b><br><span class="mu">Enseña la pantalla naranja.</span></div><button class="sec" data-a="avdemo">Ver</button></div><div class="fila2"><button class="pri" data-a="cmarcar">Ya lo he comprobado</button><button data-a="cerrar">Cerrar</button></div>',true);estadosAvisos()}
 function abrirAviso(x){conPin(x.perfil,function(){hojaAviso(x,true)})}
 function hojaAviso(ex,top){var p=perf(ex.perfil);if(!p)return;S.actual=p.id;v.p='app';v.tab='hoy';w={aviso:ex};
  var F=filas(p).filter(function(f){return f.t.past===ex.past&&horaT(p,f.t)===ex.hora}),pend=F.filter(function(f){return!tomada(p,f.k)}).length;
  var h='<div class="avi"><div class="camp">'+BELL+'</div><h2>Hora de tu medicación</h2><p>'+esc(ex.hora)+' · '+nPast(ex.past).nom+'</p><p>Aviso '+ex.n+' de 5</p>';
+ if(ex.resp)h+='<p><b>Alarma de respaldo</b>: la toma sigue sin marcar.</p><button class="big claro" data-a="parar">Parar la alarma</button>';
  if(!F.length)h+='<div class="blanco"><p>No hay medicinas para esta hora.</p></div>';
  else{h+='<div class="blanco">';F.forEach(function(f){var e=estado(p,f);
   h+='<div class="fila">'+pic(f.x)+'<div class="inf"><b>'+esc(nomCorto(f.x.nombre))+'</b><span>'+dosTxt(f.t.dosis)+'</span></div><button class="est '+e+'" data-a="tomar" data-k="'+f.k+'">'+SIM[e]+'</button></div>'});h+='</div>'}
@@ -444,7 +479,7 @@ function hojaAviso(ex,top){var p=perf(ex.perfil);if(!p)return;S.actual=p.id;v.p=
  else h+='<p><b>✓ Todo tomado</b></p><button class="big claro" data-a="cerrar">Cerrar</button>';
  h+='</div>';$('#sheet').style.background='#B85400';hoja(h,top)}
 function estadosAvisos(){
- var a=$('#st-perm'),b=$('#st-ex');if(!a||!b)return;
+ var a=$('#st-perm'),b=$('#st-ex');if(!a||!b)return;nEstados();
  if(!LN||!LN.checkPermissions){a.textContent=b.textContent='Solo se puede comprobar en el móvil';return}
  LN.checkPermissions().then(function(r){a.textContent=r.display==='granted'?'✓ Concedido':'✗ Falta concederlo'}).catch(function(){});
  if(LN.checkExactNotificationSetting)LN.checkExactNotificationSetting().then(function(r){b.textContent=r.exact_alarm==='granted'?'✓ Concedido':'✗ Falta concederlo'}).catch(function(){b.textContent='No se ha podido comprobar'})}
@@ -505,13 +540,13 @@ function vMed(){
   h+='<div class="card" style="flex-wrap:wrap">'+pic(x)+'<div style="flex:1;min-width:150px"><b>'+esc(nomCorto(x.nombre))+'</b>'+(x.pa?'<br><span class="mu">'+esc(x.pa)+'</span>':'')+'<br><span class="mu">'+esc(resumenHorario(p,x))+'</span></div><button class="sec" data-a="editar" data-id="'+x.id+'">Editar</button>'
   +'<div style="width:100%"><div class="bar"><i style="width:'+Math.round((x.stock||0)/m*100)+'%;background:'+(bajo?'var(--na)':'var(--vd)')+'"></i></div><span class="'+(bajo?'ba':'mu')+'">Tienes '+stockTxt(x.stock)+avisoDias(x)+'</span><div style="margin-top:8px"><button class="sec" data-a="ajustar" data-id="'+x.id+'">Ajustar stock</button></div></div></div>'});
  return h+'<button class="pri" style="width:100%;margin-top:8px" data-a="nueva">Añadir medicina</button><button class="sec" style="width:100%;margin-top:8px" data-a="finlista">He terminado un tratamiento</button><button class="sec" style="width:100%;margin-top:8px" data-a="termlista">Tratamientos terminados</button>'}
-function vAj(){var h='<button class="sec" data-a="tab" data-t="hoy">← Hoy</button><h1>Ajustes</h1><button class="pri" style="width:100%;margin:8px 0" data-a="comprobar">Comprobar los avisos</button><button class="pri" style="width:100%;margin:8px 0" data-a="informe">Informe para el médico</button><button class="sec" style="width:100%;margin:8px 0" data-a="copia">Guardar copia</button><button class="sec" style="width:100%;margin:8px 0" data-a="recuperar">Recuperar copia</button>';
+function vAj(){var h='<button class="sec" data-a="tab" data-t="hoy">← Hoy</button><h1>Ajustes</h1><button class="pri" style="width:100%;margin:8px 0" data-a="comprobar">'+(NAT?'Avisos y alarmas':'Comprobar los avisos')+'</button><button class="pri" style="width:100%;margin:8px 0" data-a="informe">Informe para el médico</button><button class="sec" style="width:100%;margin:8px 0" data-a="copia">Guardar copia</button><button class="sec" style="width:100%;margin:8px 0" data-a="recuperar">Recuperar copia</button>';
  h+='<button class="sec" style="width:100%;margin:8px 0" data-a="familiar2">Mi familiar (WhatsApp)'+(perf()&&perf().wa&&perf().waOk?' ✓':'')+'</button><button class="sec" style="width:100%;margin:8px 0" data-a="grande">Letra grande: '+(S.grande?'Sí':'No')+'</button><button class="sec" style="width:100%;margin:8px 0" data-a="guia">Ver la guía otra vez</button><button class="sec" style="width:100%;margin:8px 0" data-a="tono">Tono de los avisos: '+tonoNom()+'</button><button class="sec" style="width:100%;margin:8px 0" data-a="premiostog">Premios: '+(S.premios===false?'No':'Sí')+'</button>';
  if(AP&&AP.exitApp)h+='<button class="sec peligro" style="width:100%;margin:8px 0" data-a="salir">Salir de la aplicación</button>';
  return h+'<h2 style="margin-top:18px">Aviso legal</h2><p>'+esc(LEY)+'</p>'}
 
 function hoja(h,top){if(!(w&&(w.aviso||w.med||w.cw)))h='<div class="atr"><button class="sec" data-a="atras">← Atrás</button></div>'+h;if(!(w&&w.aviso))h+=ayudaBar(ctxHoja());$('#sin').innerHTML=h;var s=$('#sheet');s.classList.add('on');if(top)s.scrollTop=0}
-function cerrar(){$('#sheet').classList.remove('on');$('#sheet').style.background='';$('#sin').innerHTML='';w=null}
+function cerrar(){if(w&&w.aviso)nDet();$('#sheet').classList.remove('on');$('#sheet').style.background='';$('#sin').innerHTML='';w=null}
 function err(t){var e=$('#err');if(e)e.textContent=t}
 function opts(a,list,sel,fn){return'<div class="ops">'+list.map(function(z){return fn(z,z[0]===sel)}).join('')+'</div>'}
 
@@ -584,9 +619,9 @@ var A={
  borraperfil:function(){if(!confirm('¿Quitar este perfil y todas sus medicinas?'))return;S.perfiles=S.perfiles.filter(function(p){return p.id!==w.id});save();cerrar();v.p='perfiles';render()},
  tab:function(d){v.tab=d.t;render()},
  abrir:function(d){v.ab=v.ab===d.id?'ninguno':d.id;render()},
- tomar:function(d){var p=perf(),R=regHoy(p),a=d.k.split('|'),x=pill(a[0]),t=x?x.horario.filter(function(z){return z.past===a[1]})[0]:null;
+ tomar:function(d){nDet();var p=perf(),R=regHoy(p),a=d.k.split('|'),x=pill(a[0]),t=x?x.horario.filter(function(z){return z.past===a[1]})[0]:null;
   if(!x||!t)return;var dcA=dcAntes(p);x.stock=x.stock||0;var antes=x.stock;if(R[d.k]){delete R[d.k];x.stock+=t.dosis}else{R[d.k]=Date.now();x.stock=Math.max(0,x.stock-t.dosis)}x.max=Math.max(x.max||0,x.stock);save();render();if(w&&w.aviso)hojaAviso(w.aviso);else if(antes>0&&x.stock===0)hojaCero(x.id);celebra(p,dcA)},
- todas:function(d){var p=perf(),R=regHoy(p),dcA=dcAntes(p);filas(p).forEach(function(f){if(f.t.past===d.id&&!R[f.k]){R[f.k]=Date.now();f.x.stock=Math.max(0,(f.x.stock||0)-f.t.dosis)}});save();render();celebra(p,dcA)},
+ todas:function(d){nDet();var p=perf(),R=regHoy(p),dcA=dcAntes(p);filas(p).forEach(function(f){if(f.t.past===d.id&&!R[f.k]){R[f.k]=Date.now();f.x.stock=Math.max(0,(f.x.stock||0)-f.t.dosis)}});save();render();celebra(p,dcA)},
  masuna:function(d){var p=perf(),R=regHoy(p),x=pill(d.id),k=d.id+'|n';R[k]=(R[k]||0)+1;x.stock=Math.max(0,(x.stock||0)-x.dosis);save();render()},
  menosuna:function(d){var p=perf(),R=regHoy(p),x=pill(d.id),k=d.id+'|n';if(R[k]){R[k]--;x.stock=(x.stock||0)+x.dosis}save();render()},
  para:function(d){hojaPara(d.id)},
@@ -613,8 +648,12 @@ var A={
   x.stock=Math.round(parseFloat(String(w.cant).replace(',','.'))*4)||0;x.max=Math.max(x.max||0,x.stock);x.ap=w.ap;x.para=w.para.trim();x.nota=w.nota.trim();
   v.ab=w.past[0]||v.ab;save();cerrar();render()},
  terminar:function(){if(!confirm('¿Has terminado este tratamiento? Se guardará aparte, no se borra.'))return;conDeshacer('Tratamiento terminado',function(){pill(w.id).terminada=true});cerrar()},
- avtodas:function(){var ex=w.aviso,p=perf(ex.perfil),R=regHoy(p),dcA=dcAntes(p);filas(p).forEach(function(f){if(f.t.past===ex.past&&horaT(p,f.t)===ex.hora&&!R[f.k]){R[f.k]=Date.now();f.x.stock=Math.max(0,(f.x.stock||0)-f.t.dosis)}});save();render();hojaAviso(ex);celebra(p,dcA)},
- comprobar:function(){hojaComprobar()},
+ avtodas:function(){nDet();var ex=w.aviso,p=perf(ex.perfil),R=regHoy(p),dcA=dcAntes(p);filas(p).forEach(function(f){if(f.t.past===ex.past&&horaT(p,f.t)===ex.hora&&!R[f.k]){R[f.k]=Date.now();f.x.stock=Math.max(0,(f.x.stock||0)-f.t.dosis)}});save();render();hojaAviso(ex);celebra(p,dcA)},
+ comprobar:function(){hojaAvisos()},
+ nabrir:function(d){if(NAT&&AN)AN.abrirAjuste({tipo:d.t}).catch(function(){err('No se ha podido abrir. Ábrelo a mano en los ajustes del móvil.')})},
+ nprobar:function(d){if(!NAT||!AN)return err('Solo funciona en el móvil.');AN.probar({segundos:20,kind:d.t}).then(function(){err('Hecho. Bloquea el móvil y espera 20 segundos.')}).catch(function(){err('No se ha podido preparar la prueba.')})},
+ nresp:function(){S.respaldo=S.respaldo!==true;save();hojaAvisos()},
+ parar:function(){nDet();if(w&&w.aviso){var ex=w.aviso;ex.resp=false;hojaAviso(ex)}},
  cperm:function(){if(LN&&LN.requestPermissions)LN.requestPermissions().then(estadosAvisos).catch(function(){});else err('Solo funciona en el móvil.')},
  cexacta:function(){if(LN&&LN.changeExactNotificationSetting)LN.changeExactNotificationSetting().then(estadosAvisos).catch(function(){});else err('Solo funciona en el móvil.')},
  cprobar:function(){if(!LN){return err('Solo funciona en el móvil.')}
@@ -701,7 +740,8 @@ document.addEventListener('input',function(e){var t=e.target;if(!w||!t)return;
 document.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.hp&&t.value){perf().horas[t.dataset.hp]=t.value;save();render()}});
 load();
 if(LN){try{if(LN.addListener)LN.addListener('localNotificationActionPerformed',function(ev){var x=ev&&ev.notification&&ev.notification.extra;if(x&&x.cita)irCita(x);else if(x&&x.perfil)abrirAviso(x)})}catch(e){}}
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')v.ok={};if(document.visibilityState==='visible'){replanificar();if(w&&w.ck)estadosAvisos();else if(!$('#sheet').classList.contains('on'))render()}});
+nProbar().then(function(ok){if(ok){replanificar();revisarNativo();if(w&&w.ck)hojaAvisos()}});setInterval(revisarNativo,2500);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')v.ok={};if(document.visibilityState==='visible'){replanificar();revisarNativo();if(w&&w.ck)estadosAvisos();else if(!$('#sheet').classList.contains('on'))render()}});
 crearCanales().then(replanificar);
 if(DV&&DV.getInfo)DV.getInfo().then(function(i){v.dev={m:i.manufacturer||'',model:i.model||''}}).catch(function(){});
 if(S.perfiles.length===1&&!S.perfiles[0].pin){S.actual=S.perfiles[0].id;v.p='app'}
