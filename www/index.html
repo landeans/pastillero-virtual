@@ -164,8 +164,8 @@ function horaT(p,t){return t.hora||p.horas[t.past]}
 function dosTxt(q){var d=DOSIS.filter(function(z){return z[0]==q})[0]||DOSIS[2];return d[1]+(q<=4?' pastilla':' pastillas')}
 function colorDe(c){var r=COLORES.filter(function(z){return z[0]===c})[0];return r?r[2]:null}
 function nPast(q){return PAST.filter(function(z){return z.id===q})[0]}
-function filas(p){var d=new Date().getDay(),r=[];
- pills(p).forEach(function(x){if(x.si)return;if(x.dias&&x.dias.indexOf(d)<0)return;
+function filas(p){var d=new Date(),r=[];
+ pills(p).forEach(function(x){if(x.si)return;if(!toca(x,d))return;
   x.horario.forEach(function(t){r.push({x:x,t:t,k:x.id+'|'+t.past})})});return r}
 function tomada(p,k){return!!regHoy(p)[k]}
 function estado(p,f){if(tomada(p,f.k))return'ok';var h=mins(horaT(p,f.t)),n=ahora();if(n<h)return'no';return n<=h+120?'toca':'tarde'}
@@ -194,7 +194,7 @@ function pIcono(k,px){var st='stroke="#18221D" stroke-width="2.5" stroke-linejoi
 function diasCompletos(p){var h0=hoy0(),ini=null,ps=pills(p).filter(function(x){return!x.si&&x.horario&&x.horario.length});
  ps.forEach(function(x){var a=altaDe(p,x);a.setHours(0,0,0,0);if(!ini||a<ini)ini=a});if(!ini)return 0;
  var c=0;for(var d=new Date(ini);d<=h0;d.setDate(d.getDate()+1)){var r=p.reg[fk(d)]||{},esp=0,mar=0;
-  ps.forEach(function(x){if(d<altaDe(p,x))return;if(x.dias&&x.dias.indexOf(d.getDay())<0)return;x.horario.forEach(function(t){esp++;if(r[x.id+'|'+t.past])mar++})});
+  ps.forEach(function(x){if(d<altaDe(p,x))return;if(!toca(x,d))return;x.horario.forEach(function(t){esp++;if(r[x.id+'|'+t.past])mar++})});
   if(esp>0&&mar===esp)c++}return c}
 function dcAntes(p){return S.premios===false?0:diasCompletos(p)}
 function celebra(p,antes){if(S.premios===false)return;var n=diasCompletos(p);if(n<=antes)return;
@@ -288,6 +288,9 @@ function parseISO(f){var a=f.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
 function fk(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function parseK(k){var a=k.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
 function hoy0(){var d=new Date();d.setHours(0,0,0,0);return d}
+function difDias(a,b){return Math.round((Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())-Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()))/864e5)}
+function toca(x,d){if(x.cada>1&&x.desde){var n=difDias(d,parseK(x.desde));return n>=0&&n%x.cada===0}return!(x.dias&&x.dias.indexOf(d.getDay())<0)}
+function diasTxtX(x){return x.cada>1?'Cada '+x.cada+' días':x.dias?DIAS.filter(function(d){return x.dias.indexOf(d[1])>=0}).map(function(d){return d[0]}).join(' '):'Todos los días'}
 function diasHasta(f){return Math.round((parseISO(f)-hoy0())/86400000)}
 function fechaTxt(f){return parseISO(f).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 function sumaRep(f,r){var d=parseISO(f);if(r.u==='d')d.setDate(d.getDate()+r.n);else if(r.u==='s')d.setDate(d.getDate()+7*r.n);else d.setMonth(d.getMonth()+r.n);return fISO(d)}
@@ -326,14 +329,14 @@ function csig(){var s=w.paso;if(s==='fecha'&&!w.fecha)return err('Elige el día 
 function citaPorId(i){return(perf().citas||[]).filter(function(c){return c.id===i})[0]}
 function altaDe(p,x){if(x.alta)return parseK(x.alta);var f=null;Object.keys(p.reg).forEach(function(k){Object.keys(p.reg[k]).forEach(function(q){if(q.indexOf(x.id+'|')===0){var d=parseK(k);if(!f||d<f)f=d}})});return f||new Date()}
 function ventana(p,x,n){var esp=0,mar=0,h0=hoy0(),a=altaDe(p,x);a.setHours(0,0,0,0);
- if(!x.si)for(var i=1;i<=n;i++){var d=new Date(h0);d.setDate(d.getDate()-i);if(d<a)continue;if(x.dias&&x.dias.indexOf(d.getDay())<0)continue;
+ if(!x.si)for(var i=1;i<=n;i++){var d=new Date(h0);d.setDate(d.getDate()-i);if(d<a)continue;if(!toca(x,d))continue;
   x.horario.forEach(function(t){esp++;var r=p.reg[fk(d)];if(r&&r[x.id+'|'+t.past])mar++})}
  return{esp:esp,mar:mar}}
 function ultimasTomas(p){var L=[];Object.keys(p.reg).forEach(function(k){Object.keys(p.reg[k]).forEach(function(q){var t=p.reg[k][q],a=q.split('|'),x=p.pastillas.filter(function(z){return z.id===a[0]})[0];if(x&&typeof t==='number'&&a[1]!=='n')L.push({t:t,n:x.nombre})})});
  return L.sort(function(a,b){return b.t-a.t}).slice(0,12)}
 function datosInforme(p){var ps=pills(p);return{nombre:p.nombre,fecha:new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}),
  meds:ps.map(function(x){var w7=ventana(p,x,7),w30=ventana(p,x,30);
-  return{nombre:x.nombre,pa:x.pa||'',cuando:x.si?'Solo si hace falta ('+dosTxt(x.dosis)+')':x.horario.map(function(t){return nPast(t.past).nom+' '+horaT(p,t)+' · '+dosTxt(t.dosis)}).join('; '),dias:x.dias?DIAS.filter(function(d){return x.dias.indexOf(d[1])>=0}).map(function(d){return d[0]}).join(' '):'Todos los días',para:x.para||'',nota:x.nota||'',w7:w7,w30:w30}}),
+  return{nombre:x.nombre,pa:x.pa||'',cuando:x.si?'Solo si hace falta ('+dosTxt(x.dosis)+')':x.horario.map(function(t){return nPast(t.past).nom+' '+horaT(p,t)+' · '+dosTxt(t.dosis)}).join('; '),dias:diasTxtX(x),para:x.para||'',nota:x.nota||'',w7:w7,w30:w30}}),
  ult:ultimasTomas(p).map(function(z){var d=new Date(z.t);return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' — '+z.n})}}
 function pcj(o){return o.esp?o.mar+' de '+o.esp+' tomas marcadas ('+Math.round(o.mar/o.esp*100)+'%)':'Sin datos todavía'}
 var AVISO_INF='Esto refleja lo que la persona marcó en la app. No confirma que la medicación se tomara ni es una indicación médica.';
@@ -358,7 +361,7 @@ function irCita(x){conPin(x.perfil,function(){S.actual=x.perfil;v.p='app';v.tab=
 /* ---------- foto, stock, CIMA, copia, atrás ---------- */
 function urlOk(u){return typeof u==='string'&&/^https:\/\/cima\.aemps\.es\/[A-Za-z0-9_\/.\-]+$/.test(u)}
 function pic(x){return'<span class="pic"'+(x.foto||x.caja?' data-a="foto" data-id="'+x.id+'"':'')+'>'+ico(x.ap)+(urlOk(x.foto)?'<img src="'+esc(x.foto)+'" alt="">':'')+'</span>'}
-function dosisDia(x){if(x.si||!x.horario||!x.horario.length)return 0;var d=x.horario.reduce(function(a,t){return a+t.dosis},0);return d*(x.dias?x.dias.length/7:1)}
+function dosisDia(x){if(x.si||!x.horario||!x.horario.length)return 0;var d=x.horario.reduce(function(a,t){return a+t.dosis},0);return d*(x.cada>1?1/x.cada:x.dias?x.dias.length/7:1)}
 function diasQueda(x){var d=dosisDia(x);return d?Math.floor((x.stock||0)/d):null}
 function stockTxt(q){q=q||0;var st=Math.floor(q/4),r=q%4,f={1:'¼',2:'½',3:'¾'}[r]||'';var t=r?(st?st+' y '+f:f):String(st);return t+(q===4?' pastilla':' pastillas')}
 function avisoDias(x){var d=diasQueda(x);if(d===null)return'';return d<=0?' · Sin pastillas: toca comprar':d<=7?' · Quedan '+d+(d==1?' día':' días')+': toca comprar':' · Para '+d+' días'}
@@ -390,7 +393,7 @@ function sanea(o){var ID=/[^A-Za-z0-9_-]/g,HM=/^\d\d:\d\d$/,PS={m:1,t:1,n:1},DEF
   p.reg=p.reg&&typeof p.reg==='object'?p.reg:{};p.wa=/^\d{9,15}$/.test(String(p.wa||''))?String(p.wa):'';p.waOk=!!(p.wa&&p.waOk);if(p.pin)p.pin=String(p.pin).replace(/[^\d-]/g,'');p.pinSalt=String(p.pinSalt||'').replace(ID,'');if(!p.pin)delete p.pinSalt;
   p.pastillas=(Array.isArray(p.pastillas)?p.pastillas:[]).map(function(x){x.id=String(x.id||'').replace(ID,'')||id();
    x.horario=(Array.isArray(x.horario)?x.horario:[]).filter(function(t){return t&&PS[t.past]&&typeof t.dosis==='number'}).map(function(t){if(t.hora&&!HM.test(t.hora))t.hora='';return t});
-   x.dosis=+x.dosis||4;x.stock=+x.stock||0;x.max=+x.max||0;x.dias=Array.isArray(x.dias)?x.dias.filter(function(n){return n>=0&&n<=6}):null;
+   x.dosis=+x.dosis||4;x.stock=+x.stock||0;x.max=+x.max||0;x.dias=Array.isArray(x.dias)?x.dias.filter(function(n){return n>=0&&n<=6}):null;x.cada=(+x.cada>1&&+x.cada<=365)?Math.floor(+x.cada):0;if(x.cada){x.dias=null;if(!/^\d{4}-\d{1,2}-\d{1,2}$/.test(String(x.desde||'')))x.desde=hoy()}else x.desde='';
    if(!urlOk(x.foto))x.foto='';if(!urlOk(x.caja))x.caja='';x.ap=x.ap&&typeof x.ap==='object'?x.ap:{};x.nombre=String(x.nombre||'');return x});
   p.citas=(Array.isArray(p.citas)?p.citas:[]).filter(function(c){return c&&FE.test(c.fecha)}).map(function(c){c.id=String(c.id||'').replace(ID,'')||id();if(c.hora&&!HM.test(c.hora))c.hora='';
    if(['pend','hecha','anulada'].indexOf(c.estado)<0)c.estado='pend';c.rep=c.rep&&{d:1,s:1,m:1}[c.rep.u]&&+c.rep.n>0?{n:+c.rep.n,u:c.rep.u}:null;return c});
@@ -420,7 +423,7 @@ async function replanif2(){
    var base=new Date();base.setHours(0,0,0,0);base.setDate(base.getDate()+dd);
    var key=base.getFullYear()+'-'+(base.getMonth()+1)+'-'+base.getDate(),dow=base.getDay();
    S.perfiles.forEach(function(p){var gr={};
-    pills(p).forEach(function(x){if(x.si)return;if(x.dias&&x.dias.indexOf(dow)<0)return;
+    pills(p).forEach(function(x){if(x.si)return;if(!toca(x,base))return;
      x.horario.forEach(function(t){if(dd===0&&p.reg[key]&&p.reg[key][x.id+'|'+t.past])return;
       var h=horaT(p,t),g=gr[t.past+'|'+h]=gr[t.past+'|'+h]||{past:t.past,hora:h,nom:[]};g.nom.push(x.nombre)})});
     Object.keys(gr).forEach(function(gk){var g=gr[gk],m=mins(g.hora);
@@ -559,7 +562,7 @@ function hojaPara(i){var x=pill(i);w={paraId:i};
 var GRUPO={nombre:1,dosis:2,cuando:3,misma:3,horas:3,cant:4,forma:5,color:5,tam:5,ranura:5,para:6};
 function nuevoW(x){var p=perf(),d=x?(x.horario[0]?x.horario[0].dosis:x.dosis||4):4;
  w={med:true,id:x?x.id:null,nombre:x?x.nombre:'',dosis:d,si:x?!!x.si:false,past:x?x.horario.map(function(t){return t.past}):[],
-  misma:true,dp:{},horas:{},dias:x&&x.dias?x.dias.slice():null,eligeDias:!!(x&&x.dias),
+  misma:true,dp:{},horas:{},dias:x&&x.dias?x.dias.slice():null,eligeDias:!!(x&&x.dias),eligeCada:!!(x&&x.cada>1),cadaN:x&&x.cada>1?String(x.cada):'',desde:x&&x.cada>1&&x.desde?x.desde:hoy(),
   cant:x?String(Math.round((x.stock||0)/4*100)/100).replace('.',','):'',ap:x&&x.ap?JSON.parse(JSON.stringify(x.ap)):{},para:x&&x.para||'',nota:x&&x.nota||'',pa:x&&x.pa||'',foto:x&&x.foto||'',caja:x&&x.caja||'',nreg:x&&x.nreg||'',paso:'nombre',volver:false};
  PAST.forEach(function(q){w.horas[q.id]=p.horas[q.id]});
  if(x)x.horario.forEach(function(t){w.dp[t.past]=t.dosis;w.horas[t.past]=horaT(p,t);if(t.dosis!==d)w.misma=false});
@@ -576,7 +579,8 @@ function vPaso(){
   if(!w.misma)w.past.forEach(function(q){h+='<label>'+nPast(q).nom+'</label>'+dosisBtns('wdp',w.dp[q]||w.dosis,' data-p="'+q+'"')})}
  if(s==='horas'){h+='<h2>Horas y días</h2>';
   w.past.forEach(function(q){h+='<label for="wh-'+q+'">'+nPast(q).nom+'</label><input type="time" id="wh-'+q+'" data-wh="'+q+'" value="'+w.horas[q]+'">'});
-  h+='<label>Días</label><div class="ops"><button class="op'+(!w.eligeDias?' sel':'')+'" data-a="wtodos">Todos los días</button><button class="op'+(w.eligeDias?' sel':'')+'" data-a="weligedias">Elegir días</button></div>';
+  h+='<label>Días</label><div class="ops"><button class="op'+(!w.eligeDias&&!w.eligeCada?' sel':'')+'" data-a="wtodos">Todos los días</button><button class="op'+(w.eligeDias?' sel':'')+'" data-a="weligedias">Elegir días</button><button class="op'+(w.eligeCada?' sel':'')+'" data-a="wcada">Cada cierto número de días</button></div>';
+  if(w.eligeCada){var dk=parseK(w.desde);h+='<label for="w-cada">Se toma cada cuántos días</label><input type="number" id="w-cada" inputmode="numeric" min="2" max="365" value="'+esc(w.cadaN)+'"><p class="mu">Por ejemplo, escribe 10 si la tomas cada 10 días.</p><label for="w-desde">Día de la primera toma</label><input type="date" id="w-desde" value="'+dk.getFullYear()+'-'+pad(dk.getMonth()+1)+'-'+pad(dk.getDate())+'"><p class="mu">Desde ese día contamos los siguientes. Si hoy es el día de la toma, déjalo como está.</p>'}
   if(w.eligeDias)h+='<div class="ops" style="margin-top:10px">'+DIAS.map(function(d){return'<button class="op'+(w.dias&&w.dias.indexOf(d[1])>=0?' sel':'')+'" data-a="wdia" data-v="'+d[1]+'">'+d[0]+'</button>'}).join('')+'</div>'}
  if(s==='cant')h+='<h2>¿Cuántas pastillas tienes ahora?</h2><input type="number" id="w-cant" inputmode="decimal" min="0" step="0.25" value="'+esc(w.cant.replace(',','.'))+'"><p class="mu">Aproximado vale. Si tienes media pastilla, escribe 0,5.</p>';
  if(s==='forma')h+='<h2>¿Qué forma tiene?</h2><p class="mu">Opcional. Ayuda a reconocerla.</p><div class="ops">'+FORMAS.map(function(z){return'<button class="of'+(w.ap.forma===z[0]?' sel':'')+'" data-a="wap" data-k="forma" data-v="'+z[0]+'">'+ico({forma:z[0],color:w.ap.color||'blanco',tam:'m'},52)+'<span>'+z[1]+'</span></button>'}).join('')+'</div>';
@@ -587,7 +591,7 @@ function vPaso(){
  if(s==='resumen'){h+='<h2>Resumen</h2>';
   var li=function(t,val,paso){return'<div class="res"><div><b>'+t+'</b><br>'+val+'</div><button class="sec" data-a="irpaso" data-s="'+paso+'">Cambiar</button></div>'};
   var ds=w.si||!w.past.length?'':w.past.map(function(q){return nPast(q).nom+' '+dosTxt(w.misma?w.dosis:(w.dp[q]||w.dosis))}).join('<br>');
-  h+=li('Medicina',(esc(w.nombre)||'—')+(w.pa?'<br><span class="mu">'+esc(w.pa)+'</span>':''),'nombre')+li('Cuánto',w.si?dosTxt(w.dosis):ds,'dosis')+li('Cuándo',w.si?'Solo si hace falta':w.past.map(function(q){return nPast(q).nom+' '+w.horas[q]}).join('<br>')+'<br>'+(w.dias?DIAS.filter(function(d){return w.dias.indexOf(d[1])>=0}).map(function(d){return d[0]}).join(' '):'Todos los días'),'cuando')+li('Pastillas que tienes',esc(w.cant)||'—','cant')+li('Aspecto',(w.ap.forma||w.ap.color||w.ap.tam?ico(w.ap,44):'Sin describir'),'forma')+li('¿Para qué?',esc(w.para)||'Sin anotar','para')+li('Nota',esc(w.nota)||'Sin nota','para')}
+  h+=li('Medicina',(esc(w.nombre)||'—')+(w.pa?'<br><span class="mu">'+esc(w.pa)+'</span>':''),'nombre')+li('Cuánto',w.si?dosTxt(w.dosis):ds,'dosis')+li('Cuándo',w.si?'Solo si hace falta':w.past.map(function(q){return nPast(q).nom+' '+w.horas[q]}).join('<br>')+'<br>'+(w.eligeCada?'Cada '+(w.cadaN||'?')+' días':w.dias?DIAS.filter(function(d){return w.dias.indexOf(d[1])>=0}).map(function(d){return d[0]}).join(' '):'Todos los días'),'cuando')+li('Pastillas que tienes',esc(w.cant)||'—','cant')+li('Aspecto',(w.ap.forma||w.ap.color||w.ap.tam?ico(w.ap,44):'Sin describir'),'forma')+li('¿Para qué?',esc(w.para)||'Sin anotar','para')+li('Nota',esc(w.nota)||'Sin nota','para')}
  h+='<div class="err" id="err"></div><div class="fila2">';
  if(s==='resumen')h+='<button class="pri" data-a="wguardar">Guardar</button>';
  else{h+='<button data-a="watras">'+(i===0?'Cancelar':'Atrás')+'</button>';h+=auto?'<button data-a="wsig" data-skip="1">Saltar</button>':'<button class="pri" data-a="wsig">Siguiente</button>'}
@@ -600,7 +604,7 @@ function sig(skip){var P=pasos(),i=P.indexOf(w.paso),s=w.paso;
  if(!skip){
   if(s==='nombre'&&!w.nombre.trim())return err('Escribe el nombre de la medicina.');
   if(s==='cuando'&&!w.si&&!w.past.length)return err('Elige cuándo la tomas.');
-  if(s==='horas'){if(w.eligeDias&&(!w.dias||!w.dias.length))return err('Elige al menos un día.');for(var q in w.horas)if(!w.horas[q])return err('Escribe todas las horas.')}
+  if(s==='horas'){if(w.eligeDias&&(!w.dias||!w.dias.length))return err('Elige al menos un día.');if(w.eligeCada){var cn=parseInt(w.cadaN,10);if(isNaN(cn)||cn<2||cn>365)return err('Escribe cada cuántos días (de 2 en adelante).')}for(var q in w.horas)if(!w.horas[q])return err('Escribe todas las horas.')}
   if(s==='cant'&&(w.cant===''||isNaN(parseFloat(w.cant.replace(',','.')))))return err('Escribe cuántas pastillas tienes.')}
  if(w.volver&&s!=='resumen'){return irA('resumen',true)}
  irA(P[Math.min(i+1,P.length-1)],true)}
@@ -636,15 +640,16 @@ var A={
  wsi:function(){w.si=!w.si;if(w.si)w.past=[];irA('cuando')},
  wmisma:function(d){w.misma=d.v==='1';irA('misma')},
  wdp:function(d){w.dp[d.p]=+d.v;irA('misma')},
- wtodos:function(){w.eligeDias=false;w.dias=null;irA('horas')},
- weligedias:function(){w.eligeDias=true;w.dias=w.dias||[];irA('horas')},
+ wtodos:function(){w.eligeDias=false;w.eligeCada=false;w.dias=null;irA('horas')},
+ weligedias:function(){w.eligeDias=true;w.eligeCada=false;w.dias=w.dias||[];irA('horas')},
+ wcada:function(){w.eligeCada=true;w.eligeDias=false;w.dias=null;irA('horas')},
  wdia:function(d){var n=+d.v,i=w.dias.indexOf(n);if(i>=0)w.dias.splice(i,1);else w.dias.push(n);irA('horas')},
  wap:function(d){w.ap[d.k]=d.v;sig(true)},
  wguardar:function(){
   var p=perf(),x=w.id?pill(w.id):null,H=[];
   if(!x){x={id:id(),terminada:false,alta:hoy()};p.pastillas.push(x)}
   w.past.forEach(function(q){H.push({past:q,dosis:w.misma?w.dosis:(w.dp[q]||w.dosis),hora:w.horas[q]===p.horas[q]?'':w.horas[q]})});
-  x.nombre=w.nombre.trim();x.pa=(w.pa||'').trim();x.foto=w.foto||'';x.caja=w.caja||'';x.nreg=w.nreg||'';x.dosis=w.dosis;x.si=w.si;x.horario=w.si?[]:H;x.dias=w.eligeDias?w.dias:null;
+  x.nombre=w.nombre.trim();x.pa=(w.pa||'').trim();x.foto=w.foto||'';x.caja=w.caja||'';x.nreg=w.nreg||'';x.dosis=w.dosis;x.si=w.si;x.horario=w.si?[]:H;x.dias=w.eligeDias?w.dias:null;x.cada=w.eligeCada?parseInt(w.cadaN,10):0;x.desde=w.eligeCada?w.desde:'';
   x.stock=Math.round(parseFloat(String(w.cant).replace(',','.'))*4)||0;x.max=Math.max(x.max||0,x.stock);x.ap=w.ap;x.para=w.para.trim();x.nota=w.nota.trim();
   v.ab=w.past[0]||v.ab;save();cerrar();render()},
  terminar:function(){if(!confirm('¿Has terminado este tratamiento? Se guardará aparte, no se borra.'))return;conDeshacer('Tratamiento terminado',function(){pill(w.id).terminada=true});cerrar()},
@@ -729,6 +734,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a]')
 document.addEventListener('input',function(e){var t=e.target;if(!w||!t)return;
  if(t.id==='w-nom')w.nombre=t.value;
  if(t.id==='w-cant')w.cant=t.value;
+ if(t.id==='w-cada')w.cadaN=t.value;
+ if(t.id==='w-desde'&&t.value){var da=t.value.split('-');w.desde=(+da[0])+'-'+(+da[1])+'-'+(+da[2])}
  if(t.id==='w-pa')w.pa=t.value;
  if(t.id==='c-fecha')w.fecha=t.value;
  if(t.id==='c-hora')w.hora=t.value;
